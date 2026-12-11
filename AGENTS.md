@@ -93,3 +93,4 @@ Alle wesentlichen Spielregeln, Skills, Kartenwerte und Ökonomie-Kurven sind in 
 - `npm run build` — Typprüfung + Produktions-Build (`dist/`)
 - `node scripts/gen-cards.mjs` — Regeneriert `src/data/cards.generated.ts` aus `docs/10-karten-design-und-katalog.md`
 - `npm run sim -- --deckA starter --deckB ironburrow --games 50 --rollouts 20` — Headless-Balancing-Simulation zwischen zwei Decks starten
+- **Pre-Push-Pflichtprüfung**: Vor jedem `git push` alle getrackten Inhalte auf Secrets, Tokens, `.env`/Key-Dateien, lokale Benutzerpfade, private E-Mails und Build-Artefakte (`dist/`, `node_modules/`) prüfen.
