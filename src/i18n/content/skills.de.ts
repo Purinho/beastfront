@@ -1,0 +1,83 @@
+import type { BattleStatusKind, SkillId } from '@/engine/types';
+
+export const SKILL_NAMES_DE: Readonly<Record<SkillId, string>> = {
+  // Welle 1 (11 Starter)
+  Strike: 'Schlag',
+  Heal: 'Heilung',
+  Armor: 'Panzer',
+  Ward: 'Schutz',
+  Inspire: 'Ansporn',
+  Pierce: 'Durchbruch',
+  Feast: 'Lebensraub',
+  Poison: 'Gift',
+  Raze: 'Belagerung',
+  Counter: 'Konter',
+  Wall: 'Mauer',
+
+  // Welle 2 (12 Ausbau)
+  Enfeeble: 'Entkräften',
+  Weaken: 'Schwächen',
+  Snare: 'Fesseln',
+  Acid: 'Säure',
+  Berserk: 'Raserei',
+  Cleave: 'Spalten',
+  Frenzy: 'Blutrausch',
+  Defiance: 'Trotz',
+  Pack: 'Rudel',
+  Evade: 'Ausweichen',
+  Mend: 'Erholung',
+  Fortify: 'Befestigen',
+
+  // Welle 3 (15 Experten)
+  Harmony: 'Einklang',
+  Unleash: 'Entfesseln',
+  Absorb: 'Absorbieren',
+  Barrier: 'Barriere',
+  Reflect: 'Spiegeln',
+  Vengeance: 'Vergeltung',
+  Summon: 'Beschwören',
+  Empower: 'Verstärken',
+  Silence: 'Verstummen',
+  Wither: 'Verdorren',
+  Sap: 'Zermürben',
+  Cripple: 'Verkrüppeln',
+  Mark: 'Mal',
+  Barrage: 'Sperrfeuer',
+  Venom: 'Toxin',
+};
+
+export const STATUS_NAMES_DE: Readonly<Record<BattleStatusKind, string>> = {
+  poison: 'Gift',
+  inspire: 'Ansporn',
+  ward: 'Schutz',
+  barrier: 'Barriere',
+  enfeeble: 'Entkräftet',
+  weaken: 'Geschwächt',
+  snare: 'Gefesselt',
+  acid: 'Verätzt',
+  unleash: 'Entfesselt',
+  empower: 'Verstärkt',
+  silence: 'Verstummt',
+  sap: 'Zermürbt',
+  wither: 'Verdorrt',
+  cripple: 'Verkrüppelt',
+  mark: 'Markiert',
+};
+
+export const STATUS_NAMES_EN: Readonly<Record<BattleStatusKind, string>> = {
+  poison: 'Poison',
+  inspire: 'Inspire',
+  ward: 'Ward',
+  barrier: 'Barrier',
+  enfeeble: 'Enfeeble',
+  weaken: 'Weaken',
+  snare: 'Snare',
+  acid: 'Acid',
+  unleash: 'Unleash',
+  empower: 'Empower',
+  silence: 'Silence',
+  sap: 'Sap',
+  wither: 'Wither',
+  cripple: 'Cripple',
+  mark: 'Mark',
+};
