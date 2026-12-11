@@ -28,6 +28,7 @@ export interface Runtime {
   catalogById: Readonly<Record<string, CardDefinition>>;
   events: BattleEvent[];
   seq: number;
+  resolvingDeaths?: boolean;
 }
 
 export function emit(rt: Runtime, payload: BattleEventPayload): void {
@@ -65,43 +66,66 @@ function triggerOf(rt: Runtime, def: SkillDefinition): string | undefined {
   return def.trigger ?? rt.registry.get(def.id)?.defaultTrigger;
 }
 
-/** Atomic death resolution: destroy, on-death skills, compaction, commander check. */
+/** Atomic death resolution: destroy, on-death skills, Vengeance (pre-compaction), compaction, commander check. */
 export function resolveDeaths(rt: Runtime): void {
-  for (let guard = 0; guard < 50; guard++) {
-    const dead: Array<{ card: BattleCardInstance; side: PlayerSide; zone: 'assault' | 'structure'; slot: number }> = [];
-    for (const side of ['player', 'enemy'] as const) {
-      const s = rt.state.sides[side];
-      s.assaults.forEach((c, i) => {
-        if (c.currentHp <= 0) dead.push({ card: c, side, zone: 'assault', slot: i });
-      });
-      s.structures.forEach((c, i) => {
-        if (c.currentHp <= 0) dead.push({ card: c, side, zone: 'structure', slot: i });
-      });
-    }
-    if (dead.length === 0) break;
-    for (const d of dead) {
-      emit(rt, { type: 'CARD_DESTROYED', side: d.side, instanceId: d.card.instanceId, zone: d.card.type, slotIndex: d.slot });
-    }
-    const ctx = makeCtx(rt);
-    for (const d of dead) {
-      for (const def of d.card.skills) {
-        const handler = rt.registry.get(def.id);
-        if (handler?.onDeath && triggerOf(rt, def) === 'onDeath') handler.onDeath(ctx, d.card, def);
+  if (rt.resolvingDeaths) return;
+  rt.resolvingDeaths = true;
+  try {
+    for (let guard = 0; guard < 50; guard++) {
+      const dead: Array<{ card: BattleCardInstance; side: PlayerSide; zone: 'assault' | 'structure'; slot: number }> = [];
+      for (const side of ['player', 'enemy'] as const) {
+        const s = rt.state.sides[side];
+        s.assaults.forEach((c, i) => {
+          if (c.currentHp <= 0) dead.push({ card: c, side, zone: 'assault', slot: i });
+        });
+        s.structures.forEach((c, i) => {
+          if (c.currentHp <= 0) dead.push({ card: c, side, zone: 'structure', slot: i });
+        });
+      }
+      if (dead.length === 0) break;
+
+      const deadIds = new Set(dead.map((d) => d.card.instanceId));
+      for (const d of dead) {
+        emit(rt, { type: 'CARD_DESTROYED', side: d.side, instanceId: d.card.instanceId, zone: d.card.type, slotIndex: d.slot });
+      }
+      const ctx = makeCtx(rt);
+      for (const d of dead) {
+        for (const def of d.card.skills) {
+          const handler = rt.registry.get(def.id);
+          if (triggerOf(rt, def) === 'onDeath') {
+            (handler?.onDeath ?? handler?.onActivate)?.(ctx, d.card, def);
+          }
+        }
+      }
+
+      // Vengeance (onAllyDeath): pre-compaction adjacency, before removal/compaction; dead allies in the same batch do not trigger
+      for (const d of dead) {
+        if (d.zone !== 'assault') continue;
+        const sideAssaults = rt.state.sides[d.side].assaults;
+        sideAssaults.forEach((ally, allySlot) => {
+          if (deadIds.has(ally.instanceId) || ally.currentHp <= 0) return;
+          const adjacent = Math.abs(allySlot - d.slot) === 1;
+          for (const def of ally.skills) {
+            rt.registry.get(def.id)?.onAllyDeath?.(ctx, ally, d.card, def, adjacent);
+          }
+        });
+      }
+
+      const touched = new Set<string>();
+      for (const d of dead) touched.add(`${d.side}:${d.zone}`);
+      for (const key of touched) {
+        const [side, zone] = key.split(':') as [PlayerSide, 'assault' | 'structure'];
+        const s = rt.state.sides[side];
+        if (zone === 'assault') s.assaults = s.assaults.filter((c) => !deadIds.has(c.instanceId));
+        else s.structures = s.structures.filter((c) => !deadIds.has(c.instanceId));
+        const list = zone === 'assault' ? s.assaults : s.structures;
+        emit(rt, { type: 'FIELD_COMPACTED', side, zone, orderedInstanceIds: list.map((c) => c.instanceId) });
       }
     }
-    const ids = new Set(dead.map((d) => d.card.instanceId));
-    const touched = new Set<string>();
-    for (const d of dead) touched.add(`${d.side}:${d.zone}`);
-    for (const key of touched) {
-      const [side, zone] = key.split(':') as [PlayerSide, 'assault' | 'structure'];
-      const s = rt.state.sides[side];
-      if (zone === 'assault') s.assaults = s.assaults.filter((c) => !ids.has(c.instanceId));
-      else s.structures = s.structures.filter((c) => !ids.has(c.instanceId));
-      const list = zone === 'assault' ? s.assaults : s.structures;
-      emit(rt, { type: 'FIELD_COMPACTED', side, zone, orderedInstanceIds: list.map((c) => c.instanceId) });
-    }
+    checkCommanders(rt);
+  } finally {
+    rt.resolvingDeaths = false;
   }
-  checkCommanders(rt);
 }
 
 export function makeCtx(rt: Runtime): SkillExecutionContext {
@@ -110,7 +134,8 @@ export function makeCtx(rt: Runtime): SkillExecutionContext {
     catalogById: rt.catalogById,
     registry: rt.registry,
     emit: (e) => emit(rt, e),
-    dealSkillDamage: (source, target, rawAmount, skillId) => dealSkillDamage(rt, source, target, rawAmount, skillId),
+    dealSkillDamage: (source, target, rawAmount, skillId, options) =>
+      dealSkillDamage(rt, source, target, rawAmount, skillId, options),
     applyHeal: (source, target, amount, cause) => applyHeal(rt, source, target, amount, cause),
     summonCard: (source, definitionId) => summonCard(rt, source, definitionId),
     destroyIfDead: (target) => {
@@ -131,11 +156,15 @@ export function dealSkillDamage(
   source: BattleCardInstance,
   target: BattleCardInstance,
   rawAmount: number,
-  skillId: SkillId
+  skillId: SkillId,
+  options?: { bypassWard?: boolean }
 ): number {
   const st = target.statuses;
   const raw = rawAmount + (target.type === 'assault' ? sumAmounts(st.enfeeble) : 0);
-  const prot = Math.max(0, sumAmounts(st.ward) + sumAmounts(st.barrierWard) - st.acidDebuff);
+  const prot =
+    options?.bypassWard === true
+      ? 0
+      : Math.max(0, sumAmounts(st.ward) + sumAmounts(st.barrierWard) - st.acidDebuff);
   const afterProt = Math.max(0, raw - prot);
   const absorbed = Math.min(st.absorbRemaining, afterProt);
   st.absorbRemaining -= absorbed;
@@ -155,6 +184,14 @@ export function dealSkillDamage(
     finalAmount: final,
     remainingHp: Math.max(0, target.currentHp),
   });
+  if (final > 0 && target.currentHp > 0 && skillId !== 'Counter') {
+    const rctx: AttackReactionContext = { ...makeCtx(rt), effectiveAttack: 0, finalDamage: final };
+    for (const def of target.skills) {
+      if (def.id === 'Barrier') {
+        rt.registry.get('Barrier')?.onAttacked?.(rctx, target, source, def);
+      }
+    }
+  }
   return final;
 }
 
@@ -210,10 +247,10 @@ export function summonCard(
   return inst;
 }
 
-/** Normal attack + reaction pipeline (docs/09 §1.3) for wave-1 relevant steps. */
+/** Complete 9-step attack & reaction pipeline (docs/09 §1.3). */
 export function performAttack(rt: Runtime, attacker: BattleCardInstance): void {
   const state = rt.state;
-  const eff = effectiveAttack(attacker);
+  let eff = effectiveAttack(attacker);
   if (eff <= 0 || attacker.currentHp <= 0) return;
   const own = state.sides[attacker.owner];
   const foe = state.sides[opponent(attacker.owner)];
@@ -221,8 +258,12 @@ export function performAttack(rt: Runtime, attacker: BattleCardInstance): void {
   const direct = slot >= 0 ? foe.assaults[slot] : undefined;
   let target: BattleCardInstance;
   let redirected = false;
+  let leftNeighborId: string | undefined;
+  let rightNeighborId: string | undefined;
   if (direct && direct.currentHp > 0) {
     target = direct;
+    leftNeighborId = foe.assaults[slot - 1]?.instanceId;
+    rightNeighborId = foe.assaults[slot + 1]?.instanceId;
   } else {
     const wall = foe.structures.find((s) => s.currentHp > 0 && hasSkill(s, 'Wall'));
     if (wall) {
@@ -233,8 +274,14 @@ export function performAttack(rt: Runtime, attacker: BattleCardInstance): void {
     }
   }
 
-  const base = makeCtx(rt);
-  const mctx: AttackModifyContext = { ...base, extraAttackDamage: 0, extraPierce: 0 };
+  // Step 1: Cripple (before being attacked — adjusts permanent Attack & Max HP before damage)
+  const bctx = makeCtx(rt);
+  for (const def of target.skills) {
+    rt.registry.get(def.id)?.onBeforeAttacked?.(bctx, target, attacker, def);
+  }
+  eff = effectiveAttack(attacker);
+
+  const mctx: AttackModifyContext = { ...makeCtx(rt), extraAttackDamage: 0, extraPierce: 0 };
   for (const def of attacker.skills) {
     rt.registry.get(def.id)?.onAttackModify?.(mctx, attacker, target, def);
   }
@@ -251,6 +298,7 @@ export function performAttack(rt: Runtime, attacker: BattleCardInstance): void {
   const blockedTotal = raw - afterProt;
   const blockedByArmor = Math.min(armor, blockedTotal);
 
+  // Step 2: Attack declaration, damage dealt, atomic death resolution
   emit(rt, {
     type: 'ATTACK_DECLARED',
     attackerId: attacker.instanceId,
@@ -278,8 +326,9 @@ export function performAttack(rt: Runtime, attacker: BattleCardInstance): void {
   if (target.currentHp <= 0) resolveDeaths(rt);
   if (state.winner !== null) return;
 
+  // Steps 3-5: Defender Counter -> Barrier -> Poison
   const rctx: AttackReactionContext = { ...makeCtx(rt), effectiveAttack: eff, finalDamage: final };
-  for (const stage of ['Counter', 'Barrier', 'Poison', 'Acid'] as const) {
+  for (const stage of ['Counter', 'Barrier', 'Poison'] as const) {
     for (const def of target.skills) {
       if (def.id !== stage) continue;
       rt.registry.get(def.id)?.onAttacked?.(rctx, target, attacker, def);
@@ -287,10 +336,33 @@ export function performAttack(rt: Runtime, attacker: BattleCardInstance): void {
     }
   }
 
+  // Step 6: Attacker On-Damage-Dealt (Feast, Berserk, Venom) if final > 0 and attacker survived Counter
   if (final > 0 && attacker.currentHp > 0) {
     const dctx: DamageContext = { ...makeCtx(rt), finalDamage: final, cause: 'attack' };
     for (const def of attacker.skills) {
       rt.registry.get(def.id)?.onDamageDealt?.(dctx, attacker, target, def);
+      if (state.winner !== null || attacker.currentHp <= 0) return;
+    }
+  }
+
+  // Step 7: Defender Acid (after Berserk; triggers even on 0 damage per F9.2)
+  for (const def of target.skills) {
+    if (def.id !== 'Acid') continue;
+    rt.registry.get('Acid')?.onAttacked?.(rctx, target, attacker, def);
+    if (state.winner !== null || attacker.currentHp <= 0) return;
+  }
+
+  // Step 8: Attacker post-attack skills against Assaults (Cleave, Mark — even at 0 damage)
+  if (target.type === 'assault' && attacker.currentHp > 0) {
+    const actx: AttackReactionContext = {
+      ...makeCtx(rt),
+      effectiveAttack: eff,
+      finalDamage: final,
+      ...(leftNeighborId !== undefined ? { leftNeighborId } : {}),
+      ...(rightNeighborId !== undefined ? { rightNeighborId } : {}),
+    };
+    for (const def of attacker.skills) {
+      rt.registry.get(def.id)?.onAttack?.(actx, attacker, target, def);
       if (state.winner !== null || attacker.currentHp <= 0) return;
     }
   }

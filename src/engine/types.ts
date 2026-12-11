@@ -322,7 +322,8 @@ export interface SkillExecutionContext {
     source: BattleCardInstance,
     target: BattleCardInstance,
     rawAmount: number,
-    skillId: SkillId
+    skillId: SkillId,
+    options?: { bypassWard?: boolean }
   ): number;
   applyHeal(
     source: BattleCardInstance,
@@ -347,6 +348,8 @@ export interface DamageContext extends SkillExecutionContext {
 export interface AttackReactionContext extends SkillExecutionContext {
   effectiveAttack: number;
   finalDamage: number;
+  leftNeighborId?: string;
+  rightNeighborId?: string;
 }
 
 export interface SkillHandler {
@@ -397,7 +400,8 @@ export interface SkillHandler {
     ctx: SkillExecutionContext,
     allyWithSkill: BattleCardInstance,
     deadAlly: BattleCardInstance,
-    def: SkillDefinition
+    def: SkillDefinition,
+    preCompactionAdjacent: boolean
   ): void;
   onTurnEnd?(ctx: SkillExecutionContext, card: BattleCardInstance, def: SkillDefinition): void;
 }

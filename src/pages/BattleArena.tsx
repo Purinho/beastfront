@@ -232,6 +232,8 @@ export function BattleArena({ onNavigate }: NavProps) {
   const { t, cardName } = useI18n();
   const store = useBattleStore();
   const showLogDefault = usePlayerStore((s) => s.save.settings.showCombatLog);
+  const audioMuted = usePlayerStore((s) => s.save.settings.audioMuted);
+  const updateSettings = usePlayerStore((s) => s.updateSettings);
   const { state, phase, popups, currentEvent, log, speed, auto, lastReward } = store;
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -348,6 +350,15 @@ export function BattleArena({ onNavigate }: NavProps) {
             }
           >
             {t('battle.log')}
+          </button>
+          <button
+            type="button"
+            onClick={() => updateSettings({ audioMuted: !audioMuted })}
+            className="min-h-[34px] rounded-md border border-[#57534E] bg-[#1C1917] px-2.5 text-xs font-semibold md:min-h-[38px] md:px-3 md:text-sm"
+            aria-label={audioMuted ? t('battle.unmuteAria') : t('battle.muteAria')}
+            title={audioMuted ? t('battle.unmuteAria') : t('battle.muteAria')}
+          >
+            {audioMuted ? '🔇' : '🔊'}
           </button>
           <button
             type="button"

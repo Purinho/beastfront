@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_CARDS, CARD_CATALOG_BY_ID, MAIN_CARDS, TOKENS } from '@/data/cards';
 import { COMMANDERS } from '@/data/commanders';
-import { WAVE1_RELEASE_CONFIG, WAVE1_SKILLS, WAVE3_RELEASE_CONFIG } from '@/data/releaseConfig';
+import { WAVE1_RELEASE_CONFIG, WAVE1_SKILLS, WAVE2_RELEASE_CONFIG, WAVE3_RELEASE_CONFIG } from '@/data/releaseConfig';
 import {
   AI_REFERENCE_DECKS,
   ONBOARDING_COMMANDERS,
   ONBOARDING_OWNED_CARDS,
   STARTER_DECK,
 } from '@/data/starterDecks';
+import { createRegistry } from '@/engine/skills/registry';
 import { isCardUnlocked, validateDeck } from '@/engine/validation';
 import type { SkillHandler, SkillId, SkillRegistry } from '@/engine/types';
 
@@ -68,6 +69,17 @@ describe('catalog', () => {
     );
     expect(unlocked.filter((c) => c.type === 'commander')).toHaveLength(3);
     expect(unlocked.filter((c) => c.type !== 'commander')).toHaveLength(24);
+  });
+
+  it('real registry covers all 38 skills and unlocks Wave 1/2/3 card counts accurately', () => {
+    const real = createRegistry();
+    expect(real.size).toBe(38);
+    const w2 = ALL_CARDS.filter((c) => isCardUnlocked(c, CARD_CATALOG_BY_ID, WAVE2_RELEASE_CONFIG, real));
+    expect(w2.filter((c) => c.type === 'commander')).toHaveLength(8);
+    expect(w2.filter((c) => c.type !== 'commander')).toHaveLength(49);
+    const w3 = ALL_CARDS.filter((c) => isCardUnlocked(c, CARD_CATALOG_BY_ID, WAVE3_RELEASE_CONFIG, real));
+    expect(w3.filter((c) => c.type === 'commander')).toHaveLength(9);
+    expect(w3.filter((c) => c.type !== 'commander')).toHaveLength(65);
   });
 
   it('tokens are locked without allowToken', () => {

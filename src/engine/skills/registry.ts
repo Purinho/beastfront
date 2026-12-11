@@ -1,8 +1,19 @@
-export { createWave1Registry, WAVE1_HANDLERS } from './wave1';
-import { createWave1Registry } from './wave1';
-import type { SkillRegistry } from '../types';
+import type { SkillHandler, SkillId, SkillRegistry } from '../types';
+import { WAVE1_HANDLERS } from './wave1';
+import { WAVE2_HANDLERS } from './wave2';
+import { WAVE3_HANDLERS } from './wave3';
 
-/** Registry in use by the current release. Later waves extend this map. */
+export { createWave1Registry, WAVE1_HANDLERS } from './wave1';
+export { WAVE2_HANDLERS } from './wave2';
+export { WAVE3_HANDLERS } from './wave3';
+
+export const ALL_SKILL_HANDLERS: readonly SkillHandler[] = [
+  ...WAVE1_HANDLERS,
+  ...WAVE2_HANDLERS,
+  ...WAVE3_HANDLERS,
+];
+
+/** Registry covering all 38 Wave 1-3 skills (release gating happens via ReleaseConfig). */
 export function createRegistry(): SkillRegistry {
-  return createWave1Registry();
+  return new Map<SkillId, SkillHandler>(ALL_SKILL_HANDLERS.map((h) => [h.id, h]));
 }

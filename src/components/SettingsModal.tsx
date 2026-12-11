@@ -153,6 +153,26 @@ export function SettingsModal({ open, onClose }: Props) {
               </button>
             </div>
           </div>
+
+          <div>
+            <p className="mb-1 text-xs text-[#A8A29E]">{t('settings.audio')}</p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className={chip(!save.settings.audioMuted)}
+                onClick={() => updateSettings({ audioMuted: false })}
+              >
+                {t('settings.audioOn')}
+              </button>
+              <button
+                type="button"
+                className={chip(save.settings.audioMuted)}
+                onClick={() => updateSettings({ audioMuted: true })}
+              >
+                {t('settings.audioMuted')}
+              </button>
+            </div>
+          </div>
         </div>
 
         <div className="space-y-2 border-t border-[#44403C] pt-3">

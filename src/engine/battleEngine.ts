@@ -8,7 +8,8 @@ import {
   type Runtime,
 } from './combat';
 import { createSeed, shuffleInPlace } from './rng';
-import { effectiveAttack, isSnared, opponent, skillValue } from './stats';
+import { applyPermanentStatChange } from './skills/targeted';
+import { effectiveAttack, hasSkill, isSnared, opponent, skillValue } from './stats';
 import type {
   BattleAction,
   BattleCardInstance,
@@ -113,7 +114,35 @@ function upkeep(rt: Runtime, side: PlayerSide): void {
     card.statuses.evadeRemaining = skillValue(card, 'Evade');
     card.statuses.absorbRemaining = skillValue(card, 'Absorb');
     card.statuses.reflectRemaining = skillValue(card, 'Reflect');
+    const barrierVal = skillValue(card, 'Barrier');
+    if (barrierVal > 0) {
+      const expiresAfterTurn = rt.state.turnNumber + 1;
+      card.statuses.barrierWard.push({ amount: barrierVal, expiresAfterTurn });
+      emit(rt, {
+        type: 'STATUS_APPLIED',
+        sourceId: card.instanceId,
+        targetId: card.instanceId,
+        status: 'barrier',
+        skillId: 'Barrier',
+        amount: barrierVal,
+        expiresAfterTurn,
+      });
+    }
   }
+  const foe = rt.state.sides[opponent(side)];
+  s.assaults.forEach((card, slot) => {
+    if (
+      card.currentDelay === 0 &&
+      !card.hasEverActivated &&
+      !isSnared(rt.state, card) &&
+      hasSkill(card, 'Defiance')
+    ) {
+      const opp = foe.assaults[slot];
+      if (opp && opp.currentHp > 0 && effectiveAttack(opp) > effectiveAttack(card)) {
+        card.defianceEligibleThisTurn = true;
+      }
+    }
+  });
   const ctx = makeCtx(rt);
   for (const card of fieldCards(s)) {
     if (card.currentDelay !== 0 || isSnared(rt.state, card)) continue;
@@ -156,13 +185,40 @@ function playCard(rt: Runtime, side: PlayerSide, handIndex: number): void {
   if (rt.state.winner === null && s.deck.length > 0 && s.hand.length < 3) draw(rt, side);
 }
 
-function activate(rt: Runtime, card: BattleCardInstance, withAttack: boolean): void {
-  card.hasActivatedThisTurn = true;
-  card.hasEverActivated = true;
-  emit(rt, { type: 'CARD_ACTIVATION_STARTED', side: card.owner, instanceId: card.instanceId, zone: card.type, isFrenzy: false });
+function activate(rt: Runtime, card: BattleCardInstance, withAttack: boolean, isFrenzy = false): void {
+  if (!isFrenzy) {
+    card.hasActivatedThisTurn = true;
+    card.hasEverActivated = true;
+  }
+  emit(rt, { type: 'CARD_ACTIVATION_STARTED', side: card.owner, instanceId: card.instanceId, zone: card.type, isFrenzy });
+
+  if (!isFrenzy && card.defianceEligibleThisTurn) {
+    card.defianceEligibleThisTurn = false;
+    const defVal = skillValue(card, 'Defiance');
+    if (defVal > 0 && rt.registry.has('Defiance')) {
+      const ctx = makeCtx(rt);
+      emit(rt, { type: 'SKILL_ACTIVATED', sourceId: card.instanceId, skillId: 'Defiance', value: defVal, targetIds: [card.instanceId] });
+      applyPermanentStatChange(ctx, card, card, 'Defiance', defVal, 0);
+    }
+  }
+
   runSkills(rt, card, 'onActivate');
   if (withAttack && card.currentHp > 0 && rt.state.winner === null && !isSnared(rt.state, card) && effectiveAttack(card) > 0) {
+    const attackedBefore = card.hasAttackedThisTurn;
+    card.hasAttackedThisTurn = false;
     performAttack(rt, card);
+    const attackedNow = card.hasAttackedThisTurn;
+    card.hasAttackedThisTurn = attackedBefore || attackedNow;
+
+    if (!isFrenzy && attackedNow && card.currentHp > 0 && rt.state.winner === null && !isSnared(rt.state, card)) {
+      const frenzyDef = card.skills.find((s) => s.id === 'Frenzy');
+      if (frenzyDef && rt.registry.has('Frenzy') && (card.skillCooldowns['Frenzy'] ?? 0) === 0) {
+        const cd = frenzyDef.cooldown ?? 2;
+        card.skillCooldowns['Frenzy'] = cd;
+        emit(rt, { type: 'SKILL_ACTIVATED', sourceId: card.instanceId, skillId: 'Frenzy', value: cd, targetIds: [card.instanceId] });
+        activate(rt, card, true, true);
+      }
+    }
   }
 }
 

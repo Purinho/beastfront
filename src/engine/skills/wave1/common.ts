@@ -6,6 +6,7 @@ import type {
   SkillExecutionContext,
   SkillId,
 } from '../../types';
+import { hasCooldownReady, resolveTargetedSkill, startCooldown } from '../targeted';
 
 export const alive = (c: BattleCardInstance): boolean => c.currentHp > 0;
 
@@ -21,13 +22,22 @@ export function runDamageSkill(
   zone: 'assaults' | 'structures',
   skillId: SkillId
 ): void {
+  if (!hasCooldownReady(caster, def)) return;
   const value = effectiveSkillValue(caster, def);
   if (value <= 0) return;
   const foe = ctx.state.sides[opponent(caster.owner)];
   const targets = selectTargets(ctx.state, foe[zone].filter(alive), def);
-  const first = targets[0];
-  if (!first) return;
+  if (targets.length === 0) return;
+  startCooldown(caster, def);
   ctx.emit({ type: 'SKILL_ACTIVATED', sourceId: caster.instanceId, skillId, value, targetIds: targets.map((t) => t.instanceId) });
-  for (const t of targets) ctx.dealSkillDamage(caster, t, value, skillId);
-  ctx.destroyIfDead(first);
+  resolveTargetedSkill(
+    ctx,
+    caster,
+    def,
+    targets,
+    { evadable: true, reflectable: true, overloadable: true },
+    (src, tgt, flags) => {
+      ctx.dealSkillDamage(src, tgt, value, skillId, { bypassWard: flags.isOverloaded });
+    }
+  );
 }

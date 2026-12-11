@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
+import { playSfx } from '@/audio/sfx';
 import { CardFrame } from '@/components/CardFrame';
 import { FactionEmblem } from '@/components/FactionEmblem';
 import { BOOSTER_COST_GOLD, PITY_THRESHOLDS } from '@/data/economy';
@@ -62,10 +63,12 @@ export function ShopPage({ onNavigate }: Props) {
   };
 
   const revealIndex = (idx: number): void => {
+    if (!revealed[idx]) playSfx('reveal', save.settings.audioMuted);
     setRevealed((prev) => prev.map((v, i) => (i === idx ? true : v)));
   };
 
   const revealAll = (): void => {
+    if (!revealed.every(Boolean)) playSfx('reveal', save.settings.audioMuted);
     setRevealed([true, true, true]);
   };
 

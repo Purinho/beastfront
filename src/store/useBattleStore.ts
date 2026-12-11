@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { playSfx, type SfxKind } from '@/audio/sfx';
 import { chooseMove, DIFFICULTY_PROFILES, skipMatch } from '@/ai/monteCarlo';
 import type { AiWorkerRequest, AiWorkerResponse } from '@/ai/workerProtocol';
 import { getCampaignMissionById } from '@/data/campaign';
@@ -258,6 +259,28 @@ function popupFor(e: BattleEvent): Omit<Popup, 'id'> | null {
   return null;
 }
 
+function sfxForEvent(e: BattleEvent): SfxKind | null {
+  switch (e.type) {
+    case 'CARD_PLAYED':
+    case 'CARD_SUMMONED':
+      return 'play';
+    case 'ATTACK_DECLARED':
+      return 'attack';
+    case 'SKILL_ACTIVATED':
+      return 'skill';
+    case 'HEAL_APPLIED':
+      return e.amount > 0 ? 'heal' : null;
+    case 'POISON_TICKED':
+      return 'poison';
+    case 'CARD_DESTROYED':
+      return 'destroy';
+    case 'MATCH_ENDED':
+      return e.winner === 'player' ? 'victory' : 'defeat';
+    default:
+      return null;
+  }
+}
+
 export const useBattleStore = create<BattleStore>((set, get) => {
   const buildReplay = (): BattleReplayPayload => {
     const { seed, setup, playerDeck, enemyDeck, actions } = get();
@@ -328,13 +351,16 @@ export const useBattleStore = create<BattleStore>((set, get) => {
   };
 
   const appendLog = (ev: BattleEvent): void => {
-    const { names, defIds } = get();
-    const loc = usePlayerStore.getState().save.settings.locale;
+    const { names, defIds, speed } = get();
+    const playerSettings = usePlayerStore.getState().save.settings;
+    const loc = playerSettings.locale;
     const line = formatEvent(
       ev,
       (id) => getCardName(defIds[id] ?? '', names[id] ?? id, loc),
       loc
     );
+    const sfx = speed !== 0 ? sfxForEvent(ev) : null;
+    if (sfx) playSfx(sfx, playerSettings.audioMuted);
     const p = popupFor(ev);
     set((s) => ({
       log: line ? [...s.log, line] : s.log,
