@@ -9,18 +9,20 @@ import {
 } from './combat';
 import { createSeed, shuffleInPlace } from './rng';
 import { applyPermanentStatChange } from './skills/targeted';
-import { effectiveAttack, hasSkill, isSnared, opponent, skillValue } from './stats';
+import { createEmptyStatuses, effectiveAttack, hasSkill, isSnared, opponent, skillValue } from './stats';
 import type {
   BattleAction,
   BattleCardInstance,
   BattleConfig,
   BattleEvent,
+  BattlegroundEffect,
   BattleState,
   BattleStatusKind,
   CardDefinition,
   DeckDefinition,
   PlayerSide,
   SideState,
+  SkillExecutionContext,
   SkillRegistry,
   TurnResult,
 } from './types';
@@ -99,6 +101,94 @@ export function initBattle(
 
 const fieldCards = (s: SideState): BattleCardInstance[] => [...s.structures, ...s.assaults];
 
+function makeBgeCaster(side: PlayerSide, bge: BattlegroundEffect): BattleCardInstance {
+  return {
+    instanceId: `bge:${bge.id}:${side}`,
+    definitionId: bge.id,
+    name: bge.name,
+    type: 'commander',
+    faction: bge.skill.factionFilter ?? 'primordial',
+    owner: side,
+    fusionTier: null,
+    level: 1,
+    baseAttack: 0,
+    permanentAttackBonus: 0,
+    baseMaxHp: 1,
+    permanentMaxHpBonus: 0,
+    currentHp: 1,
+    maxHp: 1,
+    currentDelay: 0,
+    hasActivatedThisTurn: false,
+    hasEverActivated: false,
+    defianceEligibleThisTurn: false,
+    hasAttackedThisTurn: false,
+    summonedThisTurn: false,
+    summonUsed: false,
+    skillCooldowns: {},
+    skills: [bge.skill],
+    statuses: createEmptyStatuses(),
+  };
+}
+
+function runBges(
+  rt: Runtime,
+  phaseTrigger: 'onTurnStart' | 'onTurnEnd' | 'onPlay',
+  activeSide: PlayerSide
+): void {
+  const bges = rt.state.config.bges;
+  if (bges.length === 0) return;
+
+  for (const bge of bges) {
+    if (rt.state.winner !== null) return;
+    const handler = rt.registry.get(bge.skill.id);
+    if (!handler) continue;
+    const bgeTrigger = bge.skill.trigger ?? 'onTurnStart';
+    if (bgeTrigger !== phaseTrigger) continue;
+
+    const targetSides: readonly PlayerSide[] =
+      bge.scope === 'both' ? [activeSide, opponent(activeSide)] : [activeSide];
+    const affectedIds = new Set<string>();
+
+    for (const side of targetSides) {
+      if (rt.state.winner !== null) break;
+      const caster = makeBgeCaster(side, bge);
+      const baseCtx = makeCtx(rt);
+      const bgeCtx: SkillExecutionContext = {
+        ...baseCtx,
+        emit: (ev) => {
+          if (ev.type === 'SKILL_ACTIVATED') {
+            for (const tid of ev.targetIds) affectedIds.add(tid);
+          } else if (
+            ev.type === 'STATUS_APPLIED' ||
+            ev.type === 'HEAL_APPLIED' ||
+            ev.type === 'DAMAGE_DEALT' ||
+            ev.type === 'STAT_CHANGED'
+          ) {
+            affectedIds.add(ev.targetId);
+          }
+          baseCtx.emit(ev);
+        },
+      };
+      if (phaseTrigger === 'onTurnEnd' && handler.onTurnEnd) {
+        handler.onTurnEnd(bgeCtx, caster, bge.skill);
+      } else if (phaseTrigger === 'onTurnStart' && handler.onTurnStart) {
+        handler.onTurnStart(bgeCtx, caster, bge.skill);
+      } else {
+        handler.onActivate?.(bgeCtx, caster, bge.skill);
+      }
+    }
+
+    if (affectedIds.size > 0) {
+      emit(rt, {
+        type: 'BGE_TRIGGERED',
+        bgeId: bge.id,
+        skillId: bge.skill.id,
+        targetIds: [...affectedIds],
+      });
+    }
+  }
+}
+
 function upkeep(rt: Runtime, side: PlayerSide): void {
   const s = rt.state.sides[side];
   for (const card of fieldCards(s)) {
@@ -148,6 +238,7 @@ function upkeep(rt: Runtime, side: PlayerSide): void {
     if (card.currentDelay !== 0 || isSnared(rt.state, card)) continue;
     for (const def of card.skills) rt.registry.get(def.id)?.onTurnStart?.(ctx, card, def);
   }
+  runBges(rt, 'onTurnStart', side);
 }
 
 function runSkills(rt: Runtime, card: BattleCardInstance, when: 'onActivate' | 'onPlay'): void {
@@ -181,6 +272,20 @@ function playCard(rt: Runtime, side: PlayerSide, handIndex: number): void {
   card.statuses.evadeRemaining = skillValue(card, 'Evade');
   card.statuses.absorbRemaining = skillValue(card, 'Absorb');
   card.statuses.reflectRemaining = skillValue(card, 'Reflect');
+  runBges(rt, 'onPlay', side);
+  if (
+    card.type === 'assault' &&
+    card.currentDelay === 0 &&
+    !card.hasEverActivated &&
+    !isSnared(rt.state, card) &&
+    hasSkill(card, 'Defiance')
+  ) {
+    const slot = list.length - 1;
+    const opp = rt.state.sides[opponent(side)].assaults[slot];
+    if (opp && opp.currentHp > 0 && effectiveAttack(opp) > effectiveAttack(card)) {
+      card.defianceEligibleThisTurn = true;
+    }
+  }
   runSkills(rt, card, 'onPlay');
   if (rt.state.winner === null && s.deck.length > 0 && s.hand.length < 3) draw(rt, side);
 }
@@ -306,6 +411,7 @@ function endOfTurn(rt: Runtime, side: PlayerSide): void {
     c.summonedThisTurn = false;
     c.defianceEligibleThisTurn = false;
   }
+  runBges(rt, 'onTurnEnd', side);
 }
 
 /** Pure turn function: never mutates the input state. */

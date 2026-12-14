@@ -1,18 +1,24 @@
 import { useState } from 'react';
 import { FactionEmblem } from '@/components/FactionEmblem';
+import { TutorialBanner } from '@/components/TutorialOverlay';
 import { getCardArtworkUrl } from '@/data/artworks';
+import { getProgressionUnlocks, isCampaignChapterUnlocked } from '@/data/progression';
 import {
   ALL_CAMPAIGN_MISSIONS,
   CAMPAIGN_CHAPTERS,
+  getCampaignConfigStopIndex,
+  getUnseenMissionSkills,
+  isMissionBlockedByConfig,
   isMissionUnlocked,
   type CampaignMission,
 } from '@/data/campaign';
 import { CARD_CATALOG_BY_ID } from '@/data/cards';
 import { ACTIVE_RELEASE_CONFIG } from '@/data/releaseConfig';
+import { areAllEnabledSkillsSeen } from '@/data/tutorial';
 import { createRegistry } from '@/engine/skills/registry';
 import type { AiDifficulty } from '@/engine/types';
 import { validateDeck } from '@/engine/validation';
-import { formatValidationError } from '@/i18n';
+import { formatValidationError, getSkillName } from '@/i18n';
 import { useI18n } from '@/i18n/useI18n';
 import { useBattleStore } from '@/store/useBattleStore';
 import { usePlayerStore } from '@/store/usePlayerStore';
@@ -25,24 +31,27 @@ interface Props {
 }
 
 export function CampaignPage({ onNavigate }: Props) {
-  const { locale, t, cardName, chapterText, missionText, deckName } = useI18n();
+  const { locale, t, cardName, chapterText, missionText, deckName, skillDescription } = useI18n();
   const save = usePlayerStore((s) => s.save);
+  const completeTutorialStep = usePlayerStore((s) => s.completeTutorialStep);
   const startMatch = useBattleStore((s) => s.startMatch);
 
   const diffLabel = (d: AiDifficulty): string => t(`difficulty.${d}`);
 
   const completed = save.campaignProgress.completedMissionIds;
-  const activeWaveMissions = ALL_CAMPAIGN_MISSIONS.filter(
-    (m) => m.wave <= ACTIVE_RELEASE_CONFIG.activeWave
-  );
-  const completedInActiveWave = activeWaveMissions.filter((m) =>
+  const progression = getProgressionUnlocks(save);
+  const configStopIndex = getCampaignConfigStopIndex(ACTIVE_RELEASE_CONFIG);
+  const allowedMissions = ALL_CAMPAIGN_MISSIONS.slice(0, configStopIndex);
+  const completedInAllowed = allowedMissions.filter((m) =>
     completed.includes(m.id)
   ).length;
 
   const defaultMission: CampaignMission =
-    activeWaveMissions.find(
+    allowedMissions.find(
       (m) => !completed.includes(m.id) && isMissionUnlocked(m.id, completed, ACTIVE_RELEASE_CONFIG)
-    ) ?? activeWaveMissions[0]!;
+    ) ??
+    allowedMissions[0] ??
+    ALL_CAMPAIGN_MISSIONS[0]!;
 
   const [selectedChapterId, setSelectedChapterId] = useState(defaultMission.chapterId);
   const [selectedMissionId, setSelectedMissionId] = useState(defaultMission.id);
@@ -63,8 +72,20 @@ export function CampaignPage({ onNavigate }: Props) {
     registry
   );
 
-  const missionUnlocked = isMissionUnlocked(mission.id, completed, ACTIVE_RELEASE_CONFIG);
+  const missionBlockedByConfig = isMissionBlockedByConfig(mission.id, ACTIVE_RELEASE_CONFIG);
+  const chapterUnlocked = isCampaignChapterUnlocked(chapter.id, save, ACTIVE_RELEASE_CONFIG);
+  const missionUnlocked =
+    chapterUnlocked &&
+    !missionBlockedByConfig &&
+    isMissionUnlocked(mission.id, completed, ACTIVE_RELEASE_CONFIG);
   const missionCompleted = completed.includes(mission.id);
+  const unseenSkills =
+    !save.tutorial.skipped &&
+    !missionBlockedByConfig &&
+    !areAllEnabledSkillsSeen(save.tutorial.seenSkillIds, ACTIVE_RELEASE_CONFIG)
+      ? getUnseenMissionSkills(mission, save.tutorial.seenSkillIds, ACTIVE_RELEASE_CONFIG)
+      : [];
+  const isTutorialStep4 = !save.tutorial.skipped && save.tutorial.completedStep === 3;
   const enemyCmdDef = CARD_CATALOG_BY_ID[mission.enemyDeck.commanderId];
   const cardDropDef = mission.firstClearReward.cardDropId
     ? CARD_CATALOG_BY_ID[mission.firstClearReward.cardDropId]
@@ -77,7 +98,10 @@ export function CampaignPage({ onNavigate }: Props) {
   const mText = missionText(mission);
 
   const handleStart = (): void => {
-    if (!missionUnlocked || !deckValidation.valid) return;
+    if (!chapterUnlocked || !missionUnlocked || !deckValidation.valid) return;
+    if (isTutorialStep4) {
+      completeTutorialStep(4);
+    }
     startMatch(
       {
         playerDeckId: activeDeck.id,
@@ -94,31 +118,42 @@ export function CampaignPage({ onNavigate }: Props) {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 p-3 sm:p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#44403C] bg-[#292524] p-3">
+    <div className="safe-frame mx-auto flex w-full max-w-6xl flex-col gap-2 p-2 tall-landscape:gap-3 tall-landscape:p-4">
+      {isTutorialStep4 && (
+        <TutorialBanner
+          stepLabel={t('tutorial.stepCounter', { current: 4, total: 4 })}
+          message={t('tutorial.campaignStep4Hint')}
+          actionLabel={t('tutorial.gotIt')}
+          onAction={() => completeTutorialStep(4)}
+        />
+      )}
+
+      <div className="adventure-panel flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2">
         <div>
-          <h1 className="text-xl font-bold text-[#D97706]">{t('campaign.title')}</h1>
-          <p className="text-xs text-[#A8A29E]">
+          <h1 className="text-sm font-extrabold text-[#FDE68A] tall-landscape:text-lg">{t('campaign.title')}</h1>
+          <p className="text-[11px] text-[#D6D3D1] tall-landscape:text-xs">
             {t('campaign.progress', { wave: ACTIVE_RELEASE_CONFIG.activeWave })}{' '}
             <strong className="text-[#F5F5F4]">
-              {completedInActiveWave} / {activeWaveMissions.length}
+              {completedInAllowed} / {allowedMissions.length}
             </strong>{' '}
             {t('campaign.missionsCompleted')}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => onNavigate('hub')}
-          className="min-h-[44px] rounded-lg border border-[#57534E] px-3 text-xs"
-        >
-          {t('battle.backToHub')}
-        </button>
+        {configStopIndex < ALL_CAMPAIGN_MISSIONS.length && (
+          <span className="rounded-lg border border-[#F59E0B]/50 bg-[#1C1410] px-2.5 py-1 text-[11px] font-semibold text-[#FDE68A]">
+            {t('campaign.configStopNotice')}
+          </span>
+        )}
       </div>
 
       {/* Chapter Tabs */}
       <div className="flex flex-wrap gap-1.5">
         {CAMPAIGN_CHAPTERS.map((ch) => {
-          const lockedByWave = ch.wave > ACTIVE_RELEASE_CONFIG.activeWave;
+          const lockedByConfig = ch.missions.every((m) =>
+            isMissionBlockedByConfig(m.id, ACTIVE_RELEASE_CONFIG)
+          );
+          const unlockedByProgress = isCampaignChapterUnlocked(ch.id, save, ACTIVE_RELEASE_CONFIG);
+          const locked = lockedByConfig || !unlockedByProgress;
           const doneCount = ch.missions.filter((m) => completed.includes(m.id)).length;
           const active = ch.id === chapter.id;
           const cLoc = chapterText(ch);
@@ -126,7 +161,9 @@ export function CampaignPage({ onNavigate }: Props) {
             <button
               key={ch.id}
               type="button"
+              disabled={locked}
               onClick={() => {
+                if (!unlockedByProgress) return;
                 setSelectedChapterId(ch.id);
                 setSelectedMissionId(ch.missions[0]!.id);
               }}
@@ -134,28 +171,31 @@ export function CampaignPage({ onNavigate }: Props) {
                 'flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold ' +
                 (active
                   ? 'border-[#D97706] bg-[#D97706] text-[#1C1917]'
-                  : lockedByWave
+                  : locked
                     ? 'border-[#44403C]/60 bg-[#1C1917]/60 text-[#78716C]'
                     : 'border-[#57534E] bg-[#292524] text-[#F5F5F4]')
               }
+              aria-disabled={locked}
+              title={locked && !lockedByConfig ? t('campaign.chapterLocked') : undefined}
             >
               <FactionEmblem faction={ch.faction} size={14} />
               <span>{cLoc.name}</span>
               <span className="text-[10px] opacity-80">
-                {lockedByWave ? `W${ch.wave}` : `${doneCount}/4`}
+                {lockedByConfig ? '🔒' : locked ? '🔒' : `${doneCount}/4`}
               </span>
             </button>
           );
         })}
       </div>
 
-      <div className="grid gap-3 md:grid-cols-12">
+      <div className="grid gap-2.5 sm:grid-cols-12">
         {/* Missions List */}
-        <section className="space-y-2 rounded-xl border border-[#44403C] bg-[#292524] p-3 md:col-span-6">
+        <section className="adventure-panel space-y-2 rounded-2xl border p-2.5 sm:col-span-6 tall-landscape:p-3">
           <p className="text-xs text-[#A8A29E]">{chText.subtitle}</p>
           <div className="space-y-2">
             {chapter.missions.map((m) => {
-              const unlocked = isMissionUnlocked(m.id, completed, ACTIVE_RELEASE_CONFIG);
+              const blockedByCfg = isMissionBlockedByConfig(m.id, ACTIVE_RELEASE_CONFIG);
+              const unlocked = !blockedByCfg && isMissionUnlocked(m.id, completed, ACTIVE_RELEASE_CONFIG);
               const done = completed.includes(m.id);
               const selected = m.id === mission.id;
               const mLoc = missionText(m);
@@ -201,8 +241,8 @@ export function CampaignPage({ onNavigate }: Props) {
                       ? t('campaign.statusDefeated')
                       : unlocked
                         ? t('campaign.statusReady')
-                        : m.wave > ACTIVE_RELEASE_CONFIG.activeWave
-                          ? t('campaign.statusWave', { wave: m.wave })
+                        : blockedByCfg
+                          ? t('campaign.statusConfigLocked')
                           : t('campaign.statusLocked')}
                   </span>
                 </button>
@@ -212,7 +252,7 @@ export function CampaignPage({ onNavigate }: Props) {
         </section>
 
         {/* Selected Mission Details */}
-        <section className="flex flex-col justify-between gap-3 rounded-xl border border-[#44403C] bg-[#292524] p-4 md:col-span-6">
+        <section className="adventure-panel flex flex-col justify-between gap-2.5 rounded-2xl border p-3 sm:col-span-6 tall-landscape:p-4">
           <div className="space-y-3">
             <div className="flex items-start gap-3">
               {enemyCmdDef && getCardArtworkUrl(enemyCmdDef.id) ? (
@@ -239,6 +279,24 @@ export function CampaignPage({ onNavigate }: Props) {
                 <p className="mt-1 text-xs text-[#A8A29E]">{mText.summary}</p>
               </div>
             </div>
+
+            {unseenSkills.length > 0 && (
+              <div className="rounded-lg border border-[#F59E0B]/70 bg-[#2D1D13]/85 p-2.5 text-xs">
+                <p className="font-extrabold text-[#FDE68A]">
+                  🦉 {t('tutorial.campaignNewSkillsTitle')}
+                </p>
+                <ul className="mt-1.5 space-y-1">
+                  {unseenSkills.map((skillId) => (
+                    <li key={skillId} className="rounded bg-[#1C1410]/85 px-2 py-1">
+                      <span className="font-bold text-[#F59E0B]">
+                        {getSkillName(skillId, locale)}:
+                      </span>{' '}
+                      <span className="text-[#F5EBD6]">{skillDescription(skillId)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             <div className="rounded-lg border border-[#44403C] bg-[#1C1917] p-3 text-xs">
               <p className="font-semibold text-[#F5F5F4]">
@@ -273,6 +331,24 @@ export function CampaignPage({ onNavigate }: Props) {
               )}
             </div>
 
+            {unseenSkills.length > 0 && (
+              <div className="rounded-lg border border-[#F59E0B]/70 bg-[#2D1D13]/85 p-2.5 text-xs">
+                <p className="font-extrabold text-[#FDE68A]">
+                  🦉 {t('tutorial.campaignNewSkillsTitle')}
+                </p>
+                <ul className="mt-1.5 space-y-1">
+                  {unseenSkills.map((skillId) => (
+                    <li key={skillId} className="rounded bg-[#1C1410]/85 px-2 py-1">
+                      <span className="font-bold text-[#F59E0B]">
+                        {getSkillName(skillId, locale)}:
+                      </span>{' '}
+                      <span className="text-[#F5EBD6]">{skillDescription(skillId)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             <div className="rounded-lg border border-[#44403C] bg-[#1C1917] p-3 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <span>
@@ -298,13 +374,15 @@ export function CampaignPage({ onNavigate }: Props) {
 
           <button
             type="button"
-            disabled={!missionUnlocked || !deckValidation.valid}
+            disabled={!progression.campaign || !chapterUnlocked || !missionUnlocked || !deckValidation.valid}
             onClick={handleStart}
             className="min-h-[48px] w-full rounded-lg bg-[#D97706] text-base font-bold text-[#1C1917] disabled:bg-[#44403C] disabled:text-[#A8A29E]"
           >
-            {mission.wave > ACTIVE_RELEASE_CONFIG.activeWave
-              ? t('campaign.availableInWave', { wave: mission.wave })
-              : !missionUnlocked
+            {missionBlockedByConfig
+              ? t('campaign.configLockedBtn')
+              : !progression.campaign || !chapterUnlocked
+                ? t('campaign.chapterLocked')
+                : !missionUnlocked
                 ? t('campaign.unlockPrevious')
                 : !deckValidation.valid
                   ? t('campaign.activeDeckInvalid')

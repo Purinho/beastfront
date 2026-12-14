@@ -24,6 +24,10 @@ Das Dokument dient ausschließlich als Einstiegspunkt und Navigationsanker — a
 | 10 | [Karten-Design & Vollständiger Katalog](./10-karten-design-und-katalog.md) | Power-Budget-Formeln, Monotonie-Garantie, alle 74 Karten (9 Commander + 65 Karten, Welle 1–3) + 2 Summon-Tokens | Abgeschlossen |
 | 11 | [Ökonomie, Salvage & Progression](./11-oekonomie-und-progression.md) | Gold/SP-Kurven, Onboarding-Starter-Deck, 25%-Salvage ohne Fusions-Klippe, Booster/Pity, PvE-Kampagne, PvP-Arena | Abgeschlossen |
 | 12 | [Engine- & Datenmodell-Vertrag](./12-engine-und-datenmodell-vertrag.md) | Dateibaum, `types.ts`, `BattleEvent[]`, PRNG, Skill-Registry, Worker-KI, `SaveDataV1`, `ActiveMatchSnapshot`, Phase-7-Supabase-Schema, Tests | Abgeschlossen |
+| 13 | [Kinder-UX, Tutorial & Visuelles Redesign](./13-kinder-ux-tutorial-und-redesign.md) | Zielgruppe 10-Jährige, Progressive Unlock, Story-Prolog, Abenteurer-Lager-Hub, SVG-Biom-Arenen, Kampf-Juice, Booster-Spektakel, Deck-Assistent | Abgeschlossen |
+| 14 | [Große Weltkarten-Kampagne, Katalog & Prüfungsturm](./14-kampagne-weltkarte-und-pruefungsturm.md) | 66+4 Missionen auf SVG-Weltkarte, 3-Sterne & Regions-Truhen, Bosse & Taktik-Rätsel, Katalog-Erweiterung, Prüfungsturm-Gauntlet | Abgeschlossen |
+| 15 | [1vs1 Live-PvP & Multiplayer-Architektur](./15-live-pvp-und-multiplayer.md) | Freundes-Duell (`BAER-42`), Online-Matchmaking (`deckPowerScore` + Bot-Fallback), 25-s-Timer, Tier-Emotes, Anonymous Auth & Realtime (`0002_live_pvp.sql`) | Abgeschlossen |
+| 16 | [Mobile- & Tablet-Querformat-UX](./16-mobile-und-tablet-querformat-ux.md) | Höhen-Breakpoints (`<= 520 px`), 3-Zonen-Handy-Arena, Schlachtfeld-Kompaktkarte, Mobile-Game-Shell, Referenz-Viewports | Abgeschlossen |
 
 ---
 
@@ -49,3 +53,9 @@ Das Dokument dient ausschließlich als Einstiegspunkt und Navigationsanker — a
 10. **[10-karten-design-und-katalog.md](./10-karten-design-und-katalog.md)** — Power-Budget-Formeln und alle 74 Karten (inkl. `Single`/`Dual`/`Quad`-Leveltabellen).
 11. **[11-oekonomie-und-progression.md](./11-oekonomie-und-progression.md)** — Währungen, SP-Upgrade-/Salvage-Tabellen, Booster-Pity und Pacing festlegen.
 12. **[12-engine-und-datenmodell-vertrag.md](./12-engine-und-datenmodell-vertrag.md)** — Verbindliche TypeScript-Verträge (`types.ts`, `BattleEvent[]`, Worker, `SaveDataV1`) und Vitest-Testmatrix für Phase 1–5.
+13. **[13-kinder-ux-tutorial-und-redesign.md](./13-kinder-ux-tutorial-und-redesign.md)** — Zielgruppe 10-jährige Kinder, Story-Prolog, Progressive Unlock, Abenteurer-Lager-Hub, SVG-Biom-Arenen & Deck-Assistent.
+14. **[14-kampagne-weltkarte-und-pruefungsturm.md](./14-kampagne-weltkarte-und-pruefungsturm.md)** — Große Weltkarte (66+4 Stationen), 3-Sterne-System, Bosse, Taktik-Rätsel, Katalog-Erweiterung & Prüfungsturm.
+15. **[15-live-pvp-und-multiplayer.md](./15-live-pvp-und-multiplayer.md)** — 1vs1 Live-PvP (Freundes-Duell & Online-Matchmaking), `deckPowerScore`-Fairness, Emotes & Supabase Realtime.
+16. **[16-mobile-und-tablet-querformat-ux.md](./16-mobile-und-tablet-querformat-ux.md)** — Verbindlicher Smartphone- & Tablet-Querformat-Vertrag (Höhen-Breakpoints, Hybrid-Arena, Kompaktkarte & Referenz-Viewports).
+
+> **Artwork-Review-Tracker:** Den aktuellen Erzeugungs- und Qualitätsstand aller 76 Karten-Artworks (`hd-unreviewed` / `grid-draft` / `rework-hd` / `hd-approved`) dokumentiert [artworks-status.md](./artworks-status.md).

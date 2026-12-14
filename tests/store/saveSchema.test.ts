@@ -3,8 +3,10 @@ import { CARD_CATALOG_BY_ID } from '@/data/cards';
 import { WAVE1_RELEASE_CONFIG } from '@/data/releaseConfig';
 import { createRegistry } from '@/engine/skills/registry';
 import {
+  applyCardSalvage,
   applyCardUpgrade,
   applyCommanderUpgrade,
+  applySurplusSalvage,
   createInitialSaveData,
   exportDeckCode,
   getInventoryCount,
@@ -121,5 +123,51 @@ describe('saveSchema', () => {
     if (!invalid.ok) {
       expect(invalid.errors.length).toBeGreaterThan(0);
     }
+  });
+
+  it('loads legacy SaveDataV1 JSON without profile/favoriteCardIds/pwaHintDismissed', () => {
+    const initial = createInitialSaveData();
+    const legacy: Record<string, unknown> = { ...initial };
+    delete legacy.profile;
+    delete legacy.favoriteCardIds;
+    delete legacy.pwaHintDismissed;
+
+    const parsed = parseSaveData(JSON.stringify(legacy));
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.data.profile.displayName.length).toBeGreaterThan(0);
+    expect(parsed.data.favoriteCardIds).toEqual([]);
+    expect(parsed.data.pwaHintDismissed).toBe(false);
+  });
+
+  it('blocks manual and surplus salvage for favorite-protected cards', () => {
+    const base = createInitialSaveData();
+    const withSurplus: typeof base = {
+      ...base,
+      inventory: [
+        ...base.inventory,
+        { definitionId: 'ib_06', fusionTier: 'single', level: 1, count: 10 },
+      ],
+      favoriteCardIds: ['ib_06'],
+    };
+
+    const manual = applyCardSalvage(
+      withSurplus,
+      'ib_06',
+      'single',
+      1,
+      CARD_CATALOG_BY_ID,
+      WAVE1_RELEASE_CONFIG,
+      registry
+    );
+    expect(manual.ok).toBe(false);
+
+    const surplus = applySurplusSalvage(
+      withSurplus,
+      CARD_CATALOG_BY_ID,
+      WAVE1_RELEASE_CONFIG,
+      registry
+    );
+    expect(surplus.salvagedCount).toBe(0);
   });
 });

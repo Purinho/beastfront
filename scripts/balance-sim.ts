@@ -22,6 +22,9 @@ const DECK_ALIASES: Readonly<Record<string, DeckDefinition>> = {
   ironburrow: AI_REFERENCE_DECKS[0]!,
   stormwing: AI_REFERENCE_DECKS[1]!,
   venomfang: AI_REFERENCE_DECKS[2]!,
+  hollowhive: AI_REFERENCE_DECKS[3]!,
+  suncrest: AI_REFERENCE_DECKS[4]!,
+  primordial: AI_REFERENCE_DECKS[5]!,
 };
 
 function parseArgs(argv: readonly string[]): CliOptions {
@@ -70,7 +73,7 @@ function resolveDeck(ref: string): DeckDefinition {
   if (fs.existsSync(ref)) {
     return JSON.parse(fs.readFileSync(ref, 'utf8')) as DeckDefinition;
   }
-  throw new Error(`Unbekanntes Deck '${ref}'. Erlaubt: starter, ironburrow, stormwing, venomfang, Deck-ID oder JSON-Pfad.`);
+  throw new Error(`Unbekanntes Deck '${ref}'. Erlaubt: starter, ironburrow, stormwing, venomfang, hollowhive, suncrest, primordial, Deck-ID oder JSON-Pfad.`);
 }
 
 function main(): void {

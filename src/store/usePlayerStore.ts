@@ -11,6 +11,7 @@ import {
 } from '@/data/economy';
 import { FACTIONS } from '@/data/factions';
 import { ACTIVE_RELEASE_CONFIG } from '@/data/releaseConfig';
+import { TUTORIAL_DEMO_SKILLS } from '@/data/tutorial';
 import { createSeed } from '@/engine/rng';
 import { createRegistry } from '@/engine/skills/registry';
 import type {
@@ -19,6 +20,7 @@ import type {
   FactionId,
   FusionTier,
   MainCardDefinition,
+  SkillId,
 } from '@/engine/types';
 import { isCardUnlocked } from '@/engine/validation';
 import { getCardName, translate } from '@/i18n';
@@ -39,6 +41,7 @@ import {
   SAVE_STORAGE_KEY,
   type MatchRewardSummary,
   type PityState,
+  type PlayerProfileMeta,
   type SaveDataV1,
   type SaveSettings,
 } from './saveSchema';
@@ -82,6 +85,7 @@ export interface PlayerStore {
   renameDeck(deckId: string, name: string): void;
   deleteDeck(deckId: string): boolean;
   setDeckCommander(deckId: string, commanderId: string): void;
+  applyDeckDefinition(deckId: string, nextDeck: DeckDefinition): void;
   addCardToDeck(deckId: string, ref: DeckCardRef): { ok: true } | { ok: false; error: string };
   removeCardFromDeck(deckId: string, slotIndex: number): void;
   importDeck(rawCode: string): { ok: true; deckId: string } | { ok: false; errors: string[] };
@@ -117,6 +121,8 @@ export interface PlayerStore {
     outcome: 'win' | 'loss' | 'draw';
     endReason: 'commander_defeated' | 'stalemate_limit' | 'surrender';
     playerPlayedTurns: number;
+    bonusGold?: number;
+    bonusSp?: number;
   }): MatchRewardSummary;
   recordCampaignResult(params: {
     mission: CampaignMission;
@@ -125,6 +131,21 @@ export interface PlayerStore {
     playerPlayedTurns: number;
   }): MatchRewardSummary;
   updateSettings(patch: Partial<SaveSettings>): void;
+  toggleFavoriteCard(definitionId: string): boolean;
+  updateProfile(patch: Partial<PlayerProfileMeta>): void;
+  startTutorial(profile: Pick<PlayerProfileMeta, 'displayName' | 'avatarId'>): void;
+  skipTutorial(profile: Pick<PlayerProfileMeta, 'displayName' | 'avatarId'>): void;
+  endTutorial(): void;
+  markHintSeen(hintId: string): void;
+  markSkillsSeen(skillIds: readonly SkillId[]): void;
+  selectTutorialUpgradeCard(definitionId: string): void;
+  completeTutorialStep(step: 1 | 2 | 3 | 4): BoosterPullItem[] | null;
+  swapDeckCard(
+    deckId: string,
+    slotIndex: number,
+    ref: DeckCardRef
+  ): { ok: true } | { ok: false; reason: string };
+  dismissPwaHint(): void;
   exportSaveJson(): string;
   importSaveJson(raw: string): { ok: true } | { ok: false; error: string };
   resetSave(): void;
@@ -142,6 +163,178 @@ export const usePlayerStore = create<PlayerStore>((set, get) => {
       const { save } = get();
       if (save.starterPackClaimed) return;
       commit({ ...save, starterPackClaimed: true });
+    },
+
+    startTutorial(profile) {
+      const { save } = get();
+      const unlockedAvatarIds = save.profile.unlockedAvatarIds.includes(profile.avatarId)
+        ? save.profile.unlockedAvatarIds
+        : [...save.profile.unlockedAvatarIds, profile.avatarId];
+      const ownedCmd = save.commanders[profile.avatarId];
+      const decks = ownedCmd
+        ? save.decks.map((d) =>
+            d.id === save.activeDeckId
+              ? { ...d, commanderId: profile.avatarId, commanderLevel: ownedCmd.level }
+              : d
+          )
+        : save.decks;
+      commit({
+        ...save,
+        starterPackClaimed: true,
+        decks,
+        profile: { ...save.profile, ...profile, unlockedAvatarIds },
+        tutorial: {
+          ...save.tutorial,
+          started: true,
+          skipped: false,
+          completedStep: 0,
+        },
+      });
+    },
+
+    skipTutorial(profile) {
+      const { save } = get();
+      const unlockedAvatarIds = save.profile.unlockedAvatarIds.includes(profile.avatarId)
+        ? save.profile.unlockedAvatarIds
+        : [...save.profile.unlockedAvatarIds, profile.avatarId];
+      const ownedCmd = save.commanders[profile.avatarId];
+      const decks = ownedCmd
+        ? save.decks.map((d) =>
+            d.id === save.activeDeckId
+              ? { ...d, commanderId: profile.avatarId, commanderLevel: ownedCmd.level }
+              : d
+          )
+        : save.decks;
+      commit({
+        ...save,
+        starterPackClaimed: true,
+        decks,
+        profile: { ...save.profile, ...profile, unlockedAvatarIds },
+        tutorial: {
+          ...save.tutorial,
+          completedStep: 4,
+          skipped: true,
+          started: true,
+        },
+      });
+    },
+
+    endTutorial() {
+      const { save } = get();
+      commit({
+        ...save,
+        starterPackClaimed: true,
+        tutorial: {
+          ...save.tutorial,
+          started: true,
+          completedStep: 4,
+          skipped: true,
+        },
+      });
+    },
+
+    markHintSeen(hintId) {
+      const { save } = get();
+      if (save.tutorial.seenHints.includes(hintId)) return;
+      commit({
+        ...save,
+        tutorial: {
+          ...save.tutorial,
+          seenHints: [...save.tutorial.seenHints, hintId],
+        },
+      });
+    },
+
+    markSkillsSeen(skillIds) {
+      const { save } = get();
+      const missing = skillIds.filter((id) => !save.tutorial.seenSkillIds.includes(id));
+      if (missing.length === 0) return;
+      commit({
+        ...save,
+        tutorial: {
+          ...save.tutorial,
+          seenSkillIds: [...save.tutorial.seenSkillIds, ...missing],
+        },
+      });
+    },
+
+    selectTutorialUpgradeCard(definitionId) {
+      const { save } = get();
+      const activeDeck =
+        save.decks.find((deck) => deck.id === save.activeDeckId) ?? save.decks[0]!;
+      const isAvailable = activeDeck.cards.some(
+        (card) =>
+          card.definitionId === definitionId &&
+          card.fusionTier === 'single' &&
+          card.level === 1 &&
+          getInventoryCount(save.inventory, card.definitionId, 'single', 1) > 0
+      );
+      if (!isAvailable) return;
+      commit({
+        ...save,
+        tutorial: { ...save.tutorial, selectedUpgradeCardId: definitionId },
+      });
+    },
+
+    completeTutorialStep(step) {
+      const { save } = get();
+      if (
+        !save.tutorial.started ||
+        save.tutorial.skipped ||
+        step !== save.tutorial.completedStep + 1
+      ) {
+        return null;
+      }
+
+      let gold = save.gold;
+      let sp = save.sp;
+      let inventory = save.inventory;
+      let pity = save.pity;
+      let seenSkillIds = save.tutorial.seenSkillIds;
+      let pulls: BoosterPullItem[] = [];
+
+      if (step === 1) {
+        gold += 50;
+        sp += 20;
+        seenSkillIds = [...new Set([...seenSkillIds, ...TUTORIAL_DEMO_SKILLS])];
+      }
+      if (step === 2) {
+        const pool = MAIN_CARDS.filter((card) =>
+          isCardUnlocked(card, CARD_CATALOG_BY_ID, ACTIVE_RELEASE_CONFIG, registry)
+        );
+        const rolled = rollBoosterPack({
+          pool,
+          pity: save.pity,
+          rng: { rngState: createSeed('beastfront-prolog-starter-booster-v1') },
+        });
+        pity = rolled.nextPity;
+        pulls = rolled.cards.map((card) => {
+          if (getTotalBaseCopiesOwned(card.id, inventory) >= AUTO_SALVAGE_CAP[card.rarity]) {
+            const autoSalvagedSp = BASE_SALVAGE[card.rarity];
+            sp += autoSalvagedSp;
+            return { card, autoSalvagedSp };
+          }
+          inventory = addCardToInventory(inventory, card.id, 'single', 1, 1);
+          return { card, autoSalvagedSp: null };
+        });
+      }
+      if (step === 3) {
+        gold += 50;
+      }
+
+      commit({
+        ...save,
+        gold,
+        sp,
+        inventory,
+        pity,
+        tutorial: {
+          ...save.tutorial,
+          completedStep: step,
+          seenSkillIds,
+        },
+      });
+      return pulls;
     },
 
     setActiveDeck(deckId) {
@@ -221,6 +414,27 @@ export const usePlayerStore = create<PlayerStore>((set, get) => {
       });
     },
 
+    applyDeckDefinition(deckId, nextDeck) {
+      const { save } = get();
+      commit({
+        ...save,
+        tutorial:
+          save.tutorial.started && !save.tutorial.deckEdited
+            ? { ...save.tutorial, deckEdited: true }
+            : save.tutorial,
+        decks: save.decks.map((d) =>
+          d.id === deckId
+            ? {
+                ...d,
+                commanderId: nextDeck.commanderId,
+                commanderLevel: nextDeck.commanderLevel,
+                cards: nextDeck.cards.map((c) => ({ ...c })),
+              }
+            : d
+        ),
+      });
+    },
+
     addCardToDeck(deckId, ref) {
       const { save } = get();
       const loc = save.settings.locale;
@@ -257,6 +471,10 @@ export const usePlayerStore = create<PlayerStore>((set, get) => {
       }
       commit({
         ...save,
+        tutorial:
+          save.tutorial.started && !save.tutorial.deckEdited
+            ? { ...save.tutorial, deckEdited: true }
+            : save.tutorial,
         decks: save.decks.map((d) =>
           d.id === deckId ? { ...d, cards: [...d.cards, { ...ref }] } : d
         ),
@@ -425,19 +643,21 @@ export const usePlayerStore = create<PlayerStore>((set, get) => {
 
     recordMatchResult(params) {
       const { save } = get();
-      const reward = getMatchReward(params);
+      const base = getMatchReward(params);
+      const totalGold = base.gold + (params.bonusGold ?? 0);
+      const totalSp = base.sp + (params.bonusSp ?? 0);
       commit({
         ...save,
-        gold: save.gold + reward.gold,
-        sp: save.sp + reward.sp,
+        gold: save.gold + totalGold,
+        sp: save.sp + totalSp,
         stats: {
           matchesPlayed: save.stats.matchesPlayed + 1,
           matchesWon: save.stats.matchesWon + (params.outcome === 'win' ? 1 : 0),
         },
       });
       return {
-        gold: reward.gold,
-        sp: reward.sp,
+        gold: totalGold,
+        sp: totalSp,
         isFirstClear: false,
         cardDropId: null,
         cardDropAutoSalvagedSp: null,
@@ -457,6 +677,93 @@ export const usePlayerStore = create<PlayerStore>((set, get) => {
       commit({
         ...save,
         settings: { ...save.settings, ...patch },
+      });
+    },
+
+    toggleFavoriteCard(definitionId) {
+      const { save } = get();
+      const exists = save.favoriteCardIds.includes(definitionId);
+      const next = exists
+        ? save.favoriteCardIds.filter((id) => id !== definitionId)
+        : [...save.favoriteCardIds, definitionId];
+      commit({
+        ...save,
+        favoriteCardIds: next,
+      });
+      return !exists;
+    },
+
+    updateProfile(patch) {
+      const { save } = get();
+      commit({
+        ...save,
+        profile: { ...save.profile, ...patch },
+      });
+    },
+
+    swapDeckCard(deckId, slotIndex, ref) {
+      const { save } = get();
+      const loc = save.settings.locale;
+      const deck = save.decks.find((candidate) => candidate.id === deckId);
+      if (!deck || !deck.cards[slotIndex]) {
+        return { ok: false, reason: translate(loc, 'errors.deckNotFound') };
+      }
+
+      const def = CARD_CATALOG_BY_ID[ref.definitionId];
+      if (!def || def.type === 'commander' || def.tokenOnly === true) {
+        return { ok: false, reason: translate(loc, 'errors.cardNotDeckable') };
+      }
+      if (!isCardUnlocked(def, CARD_CATALOG_BY_ID, ACTIVE_RELEASE_CONFIG, registry)) {
+        return { ok: false, reason: translate(loc, 'errors.cardLockedInWave') };
+      }
+
+      const remainingCards = deck.cards.filter((_, index) => index !== slotIndex);
+      const limit = def.rarity === 'legendary' ? 1 : 2;
+      if (remainingCards.filter((card) => card.definitionId === ref.definitionId).length >= limit) {
+        return {
+          ok: false,
+          reason: translate(loc, 'errors.duplicateLimit', {
+            limit,
+            name: getCardName(def.id, def.name, loc),
+          }),
+        };
+      }
+      const usedExact = remainingCards.filter(
+        (card) =>
+          card.definitionId === ref.definitionId &&
+          card.fusionTier === ref.fusionTier &&
+          card.level === ref.level
+      ).length;
+      if (
+        usedExact >= getInventoryCount(save.inventory, ref.definitionId, ref.fusionTier, ref.level)
+      ) {
+        return { ok: false, reason: translate(loc, 'errors.allCopiesInDeck') };
+      }
+
+      commit({
+        ...save,
+        tutorial:
+          save.tutorial.started && !save.tutorial.deckEdited
+            ? { ...save.tutorial, deckEdited: true }
+            : save.tutorial,
+        decks: save.decks.map((candidate) =>
+          candidate.id === deckId
+            ? {
+                ...candidate,
+                cards: candidate.cards.map((card, index) => (index === slotIndex ? { ...ref } : card)),
+              }
+            : candidate
+        ),
+      });
+      return { ok: true };
+    },
+
+    dismissPwaHint() {
+      const { save } = get();
+      if (save.pwaHintDismissed) return;
+      commit({
+        ...save,
+        pwaHintDismissed: true,
       });
     },
 

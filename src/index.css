@@ -1,15 +1,59 @@
 @import "tailwindcss";
 
+@custom-variant compact-landscape (@media (max-height: 520px));
+@custom-variant tall-landscape (@media (min-height: 521px));
+
 :root {
   color-scheme: dark;
+  --bf-wood-dark: #231812;
+  --bf-wood-mid: #3a261a;
+  --bf-wood-border: #7c5832;
+  --bf-gold: #f59e0b;
+  --bf-gold-soft: #fde68a;
+  --bf-parchment: #f5ebd6;
 }
 
 html,
 body,
 #root {
-  min-height: 100%;
-  background-color: #1c1917;
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  overflow-x: clip;
+  background-color: #1c1410;
   color: #f5f5f4;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.safe-frame {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.safe-frame-all {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.adventure-panel {
+  background: linear-gradient(180deg, rgba(58, 38, 26, 0.94) 0%, rgba(35, 24, 18, 0.96) 100%);
+  border-color: #7c5832;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(253, 230, 138, 0.14);
+}
+
+.camp-landmark {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+.camp-landmark:hover,
+.camp-landmark:focus-visible {
+  outline: none;
+  transform: translateY(-5px) scale(1.03);
+  filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.72));
 }
 
 /* Dezent anpassbare Scrollbars für mobile/desktop Listen */

@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import type { CampaignMission } from '@/data/campaign';
+import {
+  getCampaignMissionById,
+  getMissionActiveSkillIds,
+  type CampaignMission,
+} from '@/data/campaign';
 import {
   AUTO_SALVAGE_CAP,
   BASE_SALVAGE,
@@ -21,6 +25,7 @@ import {
   ONBOARDING_OWNED_CARDS,
   STARTER_DECK,
 } from '@/data/starterDecks';
+import { TUTORIAL_DEMO_SKILLS } from '@/data/tutorial';
 import type {
   BattleMode,
   CardDefinition,
@@ -29,6 +34,7 @@ import type {
   FusionTier,
   OwnedCardEntry,
   ReleaseConfig,
+  SkillId,
   SkillRegistry,
 } from '@/engine/types';
 import { isCardUnlocked, validateDeck } from '@/engine/validation';
@@ -65,6 +71,23 @@ export interface SaveSettings {
   preferredMode: BattleMode;
   audioMuted: boolean;
   locale: SupportedLocale;
+  unlockAllModesForTesting: boolean;
+}
+
+export interface PlayerProfileMeta {
+  displayName: string;
+  avatarId: string;
+  unlockedAvatarIds: string[];
+}
+
+export interface TutorialProgress {
+  completedStep: number;
+  skipped: boolean;
+  started: boolean;
+  selectedUpgradeCardId: string | null;
+  seenHints: string[];
+  seenSkillIds: SkillId[];
+  deckEdited: boolean;
 }
 
 export interface SaveDataV1 {
@@ -78,8 +101,12 @@ export interface SaveDataV1 {
   decks: DeckDefinition[];
   activeDeckId: string;
   campaignProgress: CampaignProgress;
+  tutorial: TutorialProgress;
   stats: PlayerStats;
   settings: SaveSettings;
+  profile: PlayerProfileMeta;
+  favoriteCardIds: string[];
+  pwaHintDismissed: boolean;
   updatedAt: string;
 }
 
@@ -133,7 +160,42 @@ export const saveDataV1Schema = z.object({
     preferredMode: z.enum(['standard', 'surge']),
     audioMuted: z.boolean(),
     locale: z.enum(['de', 'en']).optional().default('de'),
+    unlockAllModesForTesting: z.boolean().optional().default(false),
   }),
+  tutorial: z
+    .object({
+      completedStep: z.number().int().min(0).max(4),
+      skipped: z.boolean(),
+      started: z.boolean().optional().default(false),
+      selectedUpgradeCardId: z.string().nullable().optional().default(null),
+      seenHints: z.array(z.string()),
+      seenSkillIds: z.array(z.string()).optional().default([]),
+      deckEdited: z.boolean().optional().default(false),
+    })
+    .optional()
+    .default({
+      completedStep: 4,
+      skipped: false,
+      started: true,
+      selectedUpgradeCardId: null,
+      seenHints: [],
+      seenSkillIds: [],
+      deckEdited: false,
+    }),
+  profile: z
+    .object({
+      displayName: z.string().min(1).max(24),
+      avatarId: z.string().min(1),
+      unlockedAvatarIds: z.array(z.string()),
+    })
+    .optional()
+    .default({
+      displayName: 'Mutiger Dachs',
+      avatarId: 'cmd_ib_brann',
+      unlockedAvatarIds: ['cmd_ib_brann', 'cmd_sw_nyx', 'cmd_vf_krax'],
+    }),
+  favoriteCardIds: z.array(z.string()).optional().default([]),
+  pwaHintDismissed: z.boolean().optional().default(false),
   updatedAt: z.string().min(1),
 });
 
@@ -156,7 +218,52 @@ export function parseSaveData(
       }),
     };
   }
+  const rawData =
+    json && typeof json === 'object' && !Array.isArray(json)
+      ? (json as Record<string, unknown>)
+      : {};
   const data = parsed.data as SaveDataV1;
+  const rawTutorial =
+    rawData.tutorial && typeof rawData.tutorial === 'object' && !Array.isArray(rawData.tutorial)
+      ? (rawData.tutorial as Record<string, unknown>)
+      : null;
+
+  if (!Object.prototype.hasOwnProperty.call(rawData, 'tutorial')) {
+    const campaignProgress = data.campaignProgress;
+    const hasLegacyProgress =
+      data.starterPackClaimed ||
+      data.stats.matchesPlayed > 0 ||
+      campaignProgress.completedMissionIds.length > 0;
+    data.tutorial = {
+      completedStep: hasLegacyProgress ? 4 : 0,
+      skipped: false,
+      started: hasLegacyProgress,
+      selectedUpgradeCardId: null,
+      seenHints: [],
+      seenSkillIds: [],
+      deckEdited: hasLegacyProgress,
+    };
+  } else if (data.tutorial.completedStep > 0 || data.tutorial.skipped) {
+    data.tutorial.started = true;
+  }
+
+  if (!rawTutorial || !Object.prototype.hasOwnProperty.call(rawTutorial, 'seenSkillIds')) {
+    const inferred = new Set<SkillId>();
+    if (
+      data.tutorial.completedStep >= 1 ||
+      data.campaignProgress.completedMissionIds.length > 0
+    ) {
+      for (const s of TUTORIAL_DEMO_SKILLS) inferred.add(s);
+    }
+    for (const missionId of data.campaignProgress.completedMissionIds) {
+      const m = getCampaignMissionById(missionId);
+      if (!m) continue;
+      for (const s of getMissionActiveSkillIds(m)) {
+        inferred.add(s);
+      }
+    }
+    data.tutorial.seenSkillIds = [...inferred];
+  }
   if (!data.decks.some((d) => d.id === data.activeDeckId)) {
     data.activeDeckId = data.decks[0]!.id;
   }
@@ -181,6 +288,15 @@ export function createInitialSaveData(nowIso = new Date().toISOString()): SaveDa
       completedMissionIds: [],
       claimedChapterRewards: [],
     },
+    tutorial: {
+      completedStep: 0,
+      skipped: false,
+      started: false,
+      selectedUpgradeCardId: null,
+      seenHints: [],
+      seenSkillIds: [],
+      deckEdited: false,
+    },
     stats: {
       matchesPlayed: 0,
       matchesWon: 0,
@@ -191,7 +307,15 @@ export function createInitialSaveData(nowIso = new Date().toISOString()): SaveDa
       preferredMode: 'standard',
       audioMuted: false,
       locale: detectDefaultLocale(),
+      unlockAllModesForTesting: false,
     },
+    profile: {
+      displayName: detectDefaultLocale() === 'en' ? 'Brave Badger' : 'Mutiger Dachs',
+      avatarId: 'cmd_ib_brann',
+      unlockedAvatarIds: ['cmd_ib_brann', 'cmd_sw_nyx', 'cmd_vf_krax'],
+    },
+    favoriteCardIds: [],
+    pwaHintDismissed: false,
     updatedAt: nowIso,
   };
 }
@@ -659,6 +783,9 @@ export function canSalvageCard(
   if (!card || card.type === 'commander' || card.tokenOnly === true) {
     return { ok: false, reason: translate(loc, 'errors.cardNotSalvageable') };
   }
+  if (save.favoriteCardIds.includes(definitionId)) {
+    return { ok: false, reason: translate(loc, 'errors.salvageFavoriteProtected') };
+  }
   const owned = getInventoryCount(save.inventory, definitionId, fusionTier, level);
   if (owned < 1) {
     return { ok: false, reason: translate(loc, 'errors.noCopyOwned') };
@@ -726,6 +853,7 @@ export function applySurplusSalvage(
   ];
 
   for (const defId of singleL1Ids) {
+    if (current.favoriteCardIds.includes(defId)) continue;
     const def = catalogById[defId];
     if (!def || def.type === 'commander' || def.tokenOnly === true) continue;
     const cap = AUTO_SALVAGE_CAP[def.rarity];

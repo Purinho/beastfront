@@ -1,0 +1,93 @@
+import type { SkillId } from '@/engine/types';
+
+export const SKILL_DESCRIPTIONS_DE: Readonly<Record<SkillId, string>> = {
+  // Welle 1 (11 Starter)
+  Strike: 'Fügt einer zufälligen gegnerischen Einheit X Fähigkeitsschaden zu.',
+  Heal: 'Heilt eine verletzte verbündete Einheit um X LP.',
+  Armor: 'Verringert erlittenen Angriffsschaden um X (wird von Durchbruch und Fähigkeiten ignoriert).',
+  Ward: 'Gewährt einer verbündeten Einheit X temporären Schild gegen Angriffe und Fähigkeiten bis zum Ende des nächsten Gegnerzugs.',
+  Inspire: 'Erhöht den Angriff einer noch nicht aktivierten verbündeten Einheit bis Zugende um X.',
+  Pierce: 'Ignoriert beim Angriff bis zu X Panzer, Schutz und Barriere des Ziels.',
+  Feast: 'Heilt nach eigenem Angriffsschaden gegen eine gegnerische Einheit bis zu X LP.',
+  Poison: 'Belegt Angreifer mit X Gift, das am Ende ihres eigenen Zuges Schaden zufügt und sich halbiert.',
+  Raze: 'Fügt einem zufälligen gegnerischen Gebäude X Fähigkeitsschaden zu.',
+  Counter: 'Fügt einem Angreifer X Fähigkeitsschaden zurück.',
+  Wall: 'Fängt direkte Angriffe auf deinen Anführer ab, solange gegenüber keine eigene Einheit steht.',
+
+  // Welle 2 (12 Ausbau)
+  Enfeeble: 'Erhöht den Schaden, den eine zufällige gegnerische Einheit bis Zugende erleidet, um X.',
+  Weaken: 'Verringert den Angriff einer zufälligen gegnerischen Einheit bis zum Ende ihres nächsten Zuges um X.',
+  Snare: 'Verhindert im nächsten Zug die Aktivierung einer bereiten gegnerischen Einheit (Abklingzeit C).',
+  Acid: 'Verringert nach einem Angriff Angriff und Schutz des Angreifers um X, bis dieser einen Zug nicht angreift.',
+  Berserk: 'Erhöht den eigenen Angriff dauerhaft um X, nachdem Angriffsschaden verursacht wurde.',
+  Cleave: 'Fügt Einheiten neben dem Angriffsziel X Schaden zu.',
+  Frenzy: 'Lässt diese Einheit nach einem Angriff ein zweites Mal aktivieren und angreifen (Abklingzeit C).',
+  Defiance: 'Erhöht vor der ersten Aktivierung dauerhaft den Angriff um X, wenn die gegenüberliegende Einheit stärker ist.',
+  Pack: 'Gewährt +X Bonus-Angriff für jede weitere verbündete Einheit derselben Fraktion.',
+  Evade: 'Wehrt pro Runde die ersten X gezielten gegnerischen Fähigkeiten ab.',
+  Mend: 'Heilt diese Einheit und ihre direkten Nachbarn um jeweils X LP.',
+  Fortify: 'Erhöht die maximalen und aktuellen LP einer verbündeten Einheit dauerhaft um X.',
+
+  // Welle 3 (15 Experten)
+  Harmony: 'Gewährt +X Bonus-Angriff für jede unterschiedliche Fraktion unter deinen Einheiten.',
+  Unleash: 'Überlädt aktive Fähigkeiten eines Verbündeten, sodass sie Ausweichen, Verstummen und Schutz umgehen.',
+  Absorb: 'Blockiert pro Runde die ersten X Punkte eingehenden Angriffs- oder Fähigkeitsschadens.',
+  Barrier: 'Erzeugt bei Zugbeginn sowie bei erlittenem Schaden jeweils X temporären Barriere-Schutz.',
+  Reflect: 'Wirft pro Runde die ersten X gezielten gegnerischen Fähigkeiten auf deren Einheit zurück.',
+  Vengeance: 'Gewährt dauerhaft +X Angriff und +X Max-LP beim Tod eines benachbarten Verbündeten (halb für entfernte).',
+  Summon: 'Beschwört bei der Aktivierung einmalig eine Hilfskreatur auf das Feld.',
+  Empower: 'Verstärkt eine bestimmte Fähigkeit einer verbündeten Einheit bis zum nächsten Zugende um +X.',
+  Silence: 'Blockiert bei Zugbeginn X freundliche Unterstützungs-Fähigkeiten der gegenüberliegenden Einheit.',
+  Wither: 'Blockiert bei Zugbeginn bis zu X Heilung oder Max-LP-Gewinn auf der gegenüberliegenden Einheit.',
+  Sap: 'Verringert bei Zugbeginn alle Fähigkeitswerte der gegenüberliegenden Einheit um X.',
+  Cripple: 'Senkt vor einem feindlichen Angriff dauerhaft dessen Bonus-Angriff und Bonus-LP um X.',
+  Mark: 'Erhöht dauerhaft jeden zukünftigen Angriffsschaden auf das getroffene Ziel um X.',
+  Barrage: 'Fügt X-mal 1 Fähigkeitsschaden an zufällige gegnerische Einheiten oder den Anführer zu.',
+  Venom: 'Verursacht +X Angriff gegen vergiftete Ziele und belegt getroffene Ziele mit X Gift.',
+};
+
+export const SKILL_DESCRIPTIONS_EN: Readonly<Record<SkillId, string>> = {
+  // Wave 1 (11 Starter)
+  Strike: 'Deals X skill damage to a random enemy assault.',
+  Heal: 'Restores X HP to an injured friendly assault.',
+  Armor: 'Reduces incoming attack damage by X (ignored by Pierce and skills).',
+  Ward: 'Grants X temporary damage shield against attacks and skills until end of next enemy turn.',
+  Inspire: 'Grants +X Attack to an unactivated friendly assault until end of turn.',
+  Pierce: 'Ignores up to X Armor, Ward, and Barrier when attacking.',
+  Feast: 'Restores up to X HP after dealing attack damage to an enemy assault.',
+  Poison: 'When attacked, inflicts X Poison that deals damage and halves at the attacker’s turn end.',
+  Raze: 'Deals X skill damage to a random enemy structure.',
+  Counter: 'When attacked, deals X skill damage back to the attacker.',
+  Wall: 'Intercepts enemy attacks targeting your commander when the opposing assault slot is empty.',
+
+  // Wave 2 (12 Expansion)
+  Enfeeble: 'Increases damage a random enemy assault takes by X until end of turn.',
+  Weaken: 'Reduces a random enemy assault’s Attack by X until end of next enemy turn.',
+  Snare: 'Prevents a ready enemy assault from activating on its next turn (cooldown C).',
+  Acid: 'When attacked, reduces the attacker’s Attack and Protection by X until it skips attacking.',
+  Berserk: 'Permanently gains +X Attack after dealing attack damage.',
+  Cleave: 'Deals X damage to enemy assaults adjacent to your attack target.',
+  Frenzy: 'Activates skills and attacks a second time after attacking (cooldown C).',
+  Defiance: 'Before first activation, permanently gains +X Attack if the opposing assault has higher Attack.',
+  Pack: 'Gains +X bonus Attack for each other friendly assault of the same faction.',
+  Evade: 'Negates the first X targeted enemy skills each round.',
+  Mend: 'Restores X HP to self and adjacent friendly assaults.',
+  Fortify: 'Permanently increases a friendly assault’s Max HP and current HP by X.',
+
+  // Wave 3 (15 Expert)
+  Harmony: 'Gains +X bonus Attack for each distinct faction among your friendly assaults.',
+  Unleash: 'Overloads a friendly assault’s active skills to bypass Evade, Silence, and Protection this turn.',
+  Absorb: 'Blocks the first X incoming attack or skill damage each round.',
+  Barrier: 'Gains X damage shield at turn start and again whenever damaged.',
+  Reflect: 'Mirrors the first X targeted enemy skills back onto their assault caster each round.',
+  Vengeance: 'Permanently gains +X/+X when an adjacent ally dies (half for non-adjacent allies).',
+  Summon: 'Summons a token unit onto the field once upon activation.',
+  Empower: 'Boosts a specific skill on friendly assaults by +X until end of next turn.',
+  Silence: 'Negates X friendly support skills on the opposing enemy assault at turn start.',
+  Wither: 'Blocks up to X healing or Max-HP gains on the opposing enemy assault at turn start.',
+  Sap: 'Reduces all skill values of the opposing enemy assault by X at turn start.',
+  Cripple: 'Permanently drains X bonus Attack and Max HP from attackers before they strike.',
+  Mark: 'Permanently increases all future attack damage taken by the struck assault by X.',
+  Barrage: 'Deals 1 skill damage X times to random enemy assaults or the enemy commander.',
+  Venom: 'Deals +X Attack against poisoned targets and inflicts X Poison when dealing attack damage.',
+};

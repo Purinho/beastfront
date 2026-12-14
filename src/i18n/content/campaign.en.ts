@@ -86,11 +86,11 @@ export interface LocalizedMissionText {
 export const MISSION_TEXT_EN: Readonly<Record<string, LocalizedMissionText>> = {
   c1_m1: {
     name: 'Border Outpost',
-    summary: 'First patrol of Shieldbadgers and Cavern Beavers.',
+    summary: 'First patrol of Shieldbadgers, Palisades, and Tortoises.',
   },
   c1_m2: {
     name: 'Palisade Pass',
-    summary: 'Fortified pass guarded by Granite Palisades and Bastion Shrines.',
+    summary: 'Fortified pass where Cavern Beavers tear down enemy walls.',
   },
   c1_m3: {
     name: 'Shieldwall of Badgers',
@@ -166,19 +166,19 @@ export const MISSION_TEXT_EN: Readonly<Record<string, LocalizedMissionText>> = {
   },
   c6_m1: {
     name: 'Aether Rift',
-    summary: "Sylva's Aether Kirins and Rune Monoliths unite multiple factions.",
+    summary: "Sylva's Aether Kirins, Primordial Behemoths, and Rune Bastions unite multiple factions.",
   },
   c6_m2: {
     name: 'Blight Convergence',
-    summary: 'Silence, Sap, Wither, and Summon swarms shatter buff decks.',
+    summary: 'Hex Mantises and Dreadmark Hyenas afflict targets with Silence, Sap, Mark, and Venom.',
   },
   c6_m3: {
     name: 'Trial of the Patriarch',
-    summary: 'Dusk Owls mirror attacks with Reflect and stack Barrier.',
+    summary: 'Dusk Owls, Chimeras, and Mortar Wings combine Reflect, Vengeance, and Barrage.',
   },
   c6_m4: {
     name: 'Final Boss: Worldspirit Heart',
-    summary: 'Primordial Oracle Sylva unleashes Spark Phoenix and Worldspirit Leviathan at max level.',
+    summary: 'Primordial Oracle Sylva unleashes Rune Monoliths, Spark Phoenixes, and Worldspirit Leviathan.',
   },
 };
 
@@ -198,5 +198,17 @@ export const DECK_NAMES_EN: Readonly<Record<string, { de: string; en: string }>>
   ai_venomfang_swarm: {
     de: 'Giftzahn-Meute',
     en: 'Venomfang Pack',
+  },
+  ai_hollowhive_swarm: {
+    de: 'Tiefschwarm-Netz',
+    en: 'Hollowhive Web',
+  },
+  ai_suncrest_grove: {
+    de: 'Sonnenhain-Garde',
+    en: 'Suncrest Groveguard',
+  },
+  ai_primordial_aether: {
+    de: 'Urgeist-Konvergenz',
+    en: 'Primordial Convergence',
   },
 };

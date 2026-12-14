@@ -1,24 +1,64 @@
 import { useEffect, useState } from 'react';
+import { MotionConfig } from 'framer-motion';
 import { RotateOverlay } from '@/components/RotateOverlay';
 import { SettingsModal } from '@/components/SettingsModal';
-import { SUPPORTED_LOCALES } from '@/i18n';
+import { TopStatusBar } from '@/components/TopStatusBar';
 import { useI18n } from '@/i18n/useI18n';
+import { ArenaPage } from '@/pages/ArenaPage';
 import { BattleArena, QuickBattleSetup } from '@/pages/BattleArena';
 import { CampaignPage } from '@/pages/CampaignPage';
 import { DeckBuilderPage } from '@/pages/DeckBuilderPage';
 import { HubPage, type AppView } from '@/pages/HubPage';
 import { ShopPage } from '@/pages/ShopPage';
+import { WelcomePage } from '@/pages/WelcomePage';
 import { useBattleStore } from '@/store/useBattleStore';
 import { usePlayerStore } from '@/store/usePlayerStore';
+import { getProgressionUnlocks } from '@/data/progression';
 
 export function App() {
-  const { locale, setLocale, t } = useI18n();
-  const save = usePlayerStore((s) => s.save);
+  const { locale, t } = useI18n();
   const battlePhase = useBattleStore((s) => s.phase);
   const hasBattleState = useBattleStore((s) => s.state !== null);
+  const tutorial = usePlayerStore((s) => s.save.tutorial);
+  const completedMissionCount = usePlayerStore(
+    (s) => s.save.campaignProgress.completedMissionIds.length
+  );
 
-  const [view, setView] = useState<AppView>('hub');
+  const [view, setView] = useState<AppView>(() => {
+    const initialSave = usePlayerStore.getState().save;
+    if (
+      initialSave.tutorial.completedStep >= 4 ||
+      initialSave.tutorial.skipped ||
+      initialSave.campaignProgress.completedMissionIds.length > 0
+    ) {
+      return 'hub';
+    }
+    if (initialSave.tutorial.started) {
+      return initialSave.tutorial.completedStep === 0 ? 'arena' : 'hub';
+    }
+    return 'welcome';
+  });
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [lockedNotice, setLockedNotice] = useState(false);
+  const navigate = (nextView: AppView): void => {
+    const currentSave = usePlayerStore.getState().save;
+    const unlocks = getProgressionUnlocks(currentSave);
+    const allowed =
+      nextView === 'welcome' ||
+      nextView === 'arena' ||
+      (nextView === 'hub' && unlocks.hub) ||
+      (nextView === 'campaign' && unlocks.campaign) ||
+      (nextView === 'deckbuilder' && unlocks.deckbuilder) ||
+      (nextView === 'quick_battle' && unlocks.quickBattle) ||
+      (nextView === 'shop' && unlocks.shop) ||
+      (nextView === 'pvp_arena' && unlocks.pvpArena);
+    if (!allowed) {
+      setLockedNotice(true);
+      return;
+    }
+    setLockedNotice(false);
+    setView(nextView);
+  };
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -31,85 +71,81 @@ export function App() {
     }
   }, [hasBattleState, battlePhase, view]);
 
-  if (view === 'arena' && hasBattleState && battlePhase !== 'idle') {
-    return <BattleArena onNavigate={setView} />;
+  useEffect(() => {
+    const finished =
+      tutorial.completedStep >= 4 || tutorial.skipped || completedMissionCount > 0;
+    if (finished && view === 'welcome') {
+      setView('hub');
+      return;
+    }
+    if (!finished && tutorial.started && tutorial.completedStep === 0) {
+      if (!hasBattleState || battlePhase === 'idle') {
+        useBattleStore.getState().startTutorialDemoMatch();
+      }
+      if (view !== 'arena') setView('arena');
+      return;
+    }
+    if (!finished && tutorial.started && tutorial.completedStep >= 1 && view === 'welcome') {
+      setView('hub');
+      return;
+    }
+    if (!finished && !tutorial.started && view !== 'welcome') {
+      setView('welcome');
+    }
+  }, [tutorial, completedMissionCount, view, hasBattleState, battlePhase]);
+
+  if (view === 'welcome') {
+    return (
+      <MotionConfig reducedMotion="user">
+        <WelcomePage onStart={() => navigate('arena')} onSkip={() => navigate('hub')} />
+      </MotionConfig>
+    );
   }
 
-  const nextLocale =
-    SUPPORTED_LOCALES[
-      (SUPPORTED_LOCALES.findIndex((l) => l.code === locale) + 1) % SUPPORTED_LOCALES.length
-    ]?.code ?? 'de';
-
-  const navBtn = (target: AppView, label: string) => (
-    <button
-      type="button"
-      onClick={() => setView(target)}
-      className={
-        'min-h-[44px] rounded-md px-3 text-xs font-semibold ' +
-        (view === target
-          ? 'bg-[#D97706] text-[#1C1917]'
-          : 'text-[#D6D3D1] hover:bg-[#44403C]/40')
-      }
-    >
-      {label}
-    </button>
-  );
+  if (view === 'arena' && hasBattleState && battlePhase !== 'idle') {
+    return (
+      <MotionConfig reducedMotion="user">
+        <BattleArena onNavigate={navigate} />
+      </MotionConfig>
+    );
+  }
 
   return (
-    <div className="min-h-[100dvh] bg-[#1C1917] text-[#F5F5F4]">
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#44403C] bg-[#292524] px-3 py-1.5">
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setView('hub')}
-            className="min-h-[44px] pr-2 text-base font-extrabold tracking-tight text-[#D97706]"
-          >
-            {t('app.name')}
-          </button>
-          {navBtn('hub', t('nav.hub'))}
-          {navBtn('campaign', t('nav.campaign'))}
-          {navBtn('quick_battle', t('nav.quickBattle'))}
-          {navBtn('deckbuilder', t('nav.deckbuilder'))}
-          {navBtn('shop', t('nav.shop'))}
-        </div>
+    <MotionConfig reducedMotion="user">
+      <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-[#1C1410] text-[#F5F5F4]">
+        <TopStatusBar
+          view={view}
+          onNavigate={navigate}
+          onOpenSettings={() => setSettingsOpen(true)}
+        />
 
-        <div className="flex items-center gap-2 text-xs">
-          <span className="rounded-md bg-[#1C1917] px-2.5 py-1.5 font-semibold text-[#FDE68A]">
-            🪙 {t('common.gold', { amount: save.gold })}
-          </span>
-          <span className="rounded-md bg-[#1C1917] px-2.5 py-1.5 font-semibold text-[#DDD6FE]">
-            ✨ {t('common.sp', { amount: save.sp })}
-          </span>
-          <button
-            type="button"
-            onClick={() => setLocale(nextLocale)}
-            className="min-h-[44px] min-w-[44px] rounded-md border border-[#57534E] bg-[#1C1917] px-2.5 text-xs font-bold uppercase text-[#F5F5F4]"
-            aria-label={t('nav.languageToggleAria', { locale: locale.toUpperCase() })}
-            title={t('nav.languageToggleAria', { locale: locale.toUpperCase() })}
-          >
-            {locale.toUpperCase()}
-          </button>
-          <button
-            type="button"
-            onClick={() => setSettingsOpen(true)}
-            className="min-h-[44px] min-w-[44px] rounded-md border border-[#57534E] bg-[#1C1917] px-2.5 text-xs"
-            aria-label={t('nav.settingsAria')}
-          >
-            ⚙
-          </button>
-        </div>
-      </header>
+        <main
+          className={
+            'min-h-0 flex-1 overflow-x-clip ' +
+            (view === 'hub' || view === 'deckbuilder' || view === 'shop'
+              ? 'overflow-hidden'
+              : 'overflow-y-auto')
+          }
+        >
+          {view === 'hub' && <HubPage onNavigate={navigate} />}
+          {view === 'campaign' && <CampaignPage onNavigate={navigate} />}
+          {view === 'pvp_arena' && <ArenaPage onNavigate={navigate} />}
+          {view === 'quick_battle' && <QuickBattleSetup onNavigate={navigate} />}
+          {view === 'deckbuilder' && <DeckBuilderPage onNavigate={navigate} />}
+          {view === 'shop' && <ShopPage onNavigate={navigate} />}
+        </main>
 
-      <main className="pb-6">
-        {view === 'hub' && <HubPage onNavigate={setView} />}
-        {view === 'campaign' && <CampaignPage onNavigate={setView} />}
-        {view === 'quick_battle' && <QuickBattleSetup onNavigate={setView} />}
-        {view === 'deckbuilder' && <DeckBuilderPage onNavigate={setView} />}
-        {view === 'shop' && <ShopPage onNavigate={setView} />}
-      </main>
-
-      <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
-      <RotateOverlay />
-    </div>
+        {lockedNotice && (
+          <div className="fixed bottom-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-xl border border-[#F59E0B]/70 bg-[#231812] px-4 py-2 text-xs font-bold text-[#FDE68A] shadow-xl">
+            <span>{t('progression.lockedNotice')}</span>
+            <button type="button" onClick={() => setLockedNotice(false)} aria-label={t('common.close')}>
+              ✕
+            </button>
+          </div>
+        )}
+        <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+        <RotateOverlay />
+      </div>
+    </MotionConfig>
   );
 }

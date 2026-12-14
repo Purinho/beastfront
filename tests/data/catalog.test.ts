@@ -90,7 +90,7 @@ describe('catalog', () => {
     ).toBe(true);
   });
 
-  it('starter and AI reference decks are valid in wave 1', () => {
+  it('starter and AI reference decks are valid in their target waves', () => {
     const r = validateDeck(
       STARTER_DECK,
       ONBOARDING_OWNED_CARDS,
@@ -100,9 +100,16 @@ describe('catalog', () => {
       registryW1
     );
     expect(r.errors).toEqual([]);
-    for (const d of AI_REFERENCE_DECKS) {
+    const realRegistry = createRegistry();
+    const allOwnedCommanders = Object.fromEntries(COMMANDERS.map((c) => [c.id, { level: 1 }]));
+    for (const d of AI_REFERENCE_DECKS.slice(0, 3)) {
       const inv = d.cards.map((c) => ({ ...c, count: 2 }));
       const res = validateDeck(d, inv, ONBOARDING_COMMANDERS, CARD_CATALOG_BY_ID, WAVE1_RELEASE_CONFIG, registryW1);
+      expect(res.errors, d.name).toEqual([]);
+    }
+    for (const d of AI_REFERENCE_DECKS) {
+      const inv = d.cards.map((c) => ({ ...c, count: 2 }));
+      const res = validateDeck(d, inv, allOwnedCommanders, CARD_CATALOG_BY_ID, WAVE3_RELEASE_CONFIG, realRegistry);
       expect(res.errors, d.name).toEqual([]);
     }
   });

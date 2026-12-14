@@ -2,8 +2,10 @@ import type { CampaignChapter, CampaignMission } from '@/data/campaign';
 import { FACTIONS } from '@/data/factions';
 import type { DeckValidationResult } from '@/engine/validation';
 import type { BattleStatusKind, DeckDefinition, FactionId, SkillId } from '@/engine/types';
+import { BGE_TEXT_DE, BGE_TEXT_EN } from './content/bges';
 import { CHAPTER_TEXT_EN, DECK_NAMES_EN, FACTION_TEXT_EN, MISSION_TEXT_EN } from './content/campaign.en';
 import { CARD_NAMES_EN } from './content/cards.en';
+import { SKILL_DESCRIPTIONS_DE, SKILL_DESCRIPTIONS_EN } from './content/skillDescriptions';
 import { SKILL_NAMES_DE, STATUS_NAMES_DE, STATUS_NAMES_EN } from './content/skills.de';
 import { de, type TranslationKey } from './locales/de';
 import { en } from './locales/en';
@@ -104,6 +106,22 @@ export function getSkillName(skillId: SkillId, locale: SupportedLocale): string 
     return SKILL_NAMES_DE[skillId] ?? skillId;
   }
   return skillId;
+}
+
+export function getSkillDescription(skillId: SkillId, locale: SupportedLocale): string {
+  if (locale === 'de') {
+    return SKILL_DESCRIPTIONS_DE[skillId] ?? '';
+  }
+  return SKILL_DESCRIPTIONS_EN[skillId] ?? '';
+}
+
+export function getBgeText(
+  bgeId: string,
+  fallbackName: string,
+  locale: SupportedLocale
+): { name: string; desc: string } {
+  const entry = locale === 'de' ? BGE_TEXT_DE[bgeId] : BGE_TEXT_EN[bgeId];
+  return entry ?? { name: fallbackName, desc: '' };
 }
 
 export function getStatusName(status: BattleStatusKind, locale: SupportedLocale): string {

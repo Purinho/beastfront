@@ -1,16 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { skillLabel } from '@/components/skillLabel';
+import { CURATED_BGES } from '@/data/bges';
 import { ALL_CAMPAIGN_MISSIONS, CAMPAIGN_CHAPTERS } from '@/data/campaign';
 import { ALL_CARDS } from '@/data/cards';
 import { ALL_FACTION_IDS } from '@/data/factions';
 import { WAVE3_SKILLS } from '@/data/releaseConfig';
 import { STARTER_DECK } from '@/data/starterDecks';
 import {
+  getBgeText,
   getCardName,
   getChapterText,
   getDeckDisplayName,
   getFactionName,
   getMissionText,
+  getSkillDescription,
   getSkillName,
   getStatusName,
   LOCALE_BUNDLES,
@@ -79,11 +82,19 @@ describe('i18n bundles and content coverage', () => {
     }
   });
 
-  it('provides German translations for all 38 skills and 15 battle statuses', () => {
+  it('provides German translations and DE/EN descriptions for all 38 skills, 15 statuses, and curated BGEs', () => {
     for (const skillId of WAVE3_SKILLS) {
       expect(SKILL_NAMES_DE[skillId].trim().length, skillId).toBeGreaterThan(0);
       expect(getSkillName(skillId, 'de')).toBe(SKILL_NAMES_DE[skillId]);
       expect(getSkillName(skillId, 'en')).toBe(skillId);
+      expect(getSkillDescription(skillId, 'de').trim().length, `de desc ${skillId}`).toBeGreaterThan(0);
+      expect(getSkillDescription(skillId, 'en').trim().length, `en desc ${skillId}`).toBeGreaterThan(0);
+    }
+    for (const bge of CURATED_BGES) {
+      expect(getBgeText(bge.id, bge.name, 'de').name.length).toBeGreaterThan(0);
+      expect(getBgeText(bge.id, bge.name, 'de').desc.length).toBeGreaterThan(0);
+      expect(getBgeText(bge.id, bge.name, 'en').name.length).toBeGreaterThan(0);
+      expect(getBgeText(bge.id, bge.name, 'en').desc.length).toBeGreaterThan(0);
     }
     expect(Object.keys(STATUS_NAMES_DE).sort()).toEqual(Object.keys(STATUS_NAMES_EN).sort());
     expect(getStatusName('ward', 'de')).toBe('Schutz');

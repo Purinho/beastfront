@@ -2,24 +2,38 @@ import { create } from 'zustand';
 import { playSfx, type SfxKind } from '@/audio/sfx';
 import { chooseMove, DIFFICULTY_PROFILES, skipMatch } from '@/ai/monteCarlo';
 import type { AiWorkerRequest, AiWorkerResponse } from '@/ai/workerProtocol';
+import { getBgeById } from '@/data/bges';
 import { getCampaignMissionById } from '@/data/campaign';
 import { CARD_CATALOG_BY_ID } from '@/data/cards';
+import { ACTIVE_PVP_SEASON, getArenaDefenderById } from '@/data/pvpSeason';
+import { ACTIVE_RELEASE_CONFIG } from '@/data/releaseConfig';
 import { AI_REFERENCE_DECKS, STARTER_DECK } from '@/data/starterDecks';
+import {
+  areAllEnabledSkillsSeen,
+  MAX_IN_BATTLE_SKILL_INTROS,
+  TUTORIAL_DEMO_SEED,
+  TUTORIAL_ENEMY_DECK,
+  TUTORIAL_PLAYER_DECK,
+} from '@/data/tutorial';
 import { DEFAULT_BATTLE_CONFIG, initBattle, playTurn } from '@/engine/battleEngine';
+import { PVP_FIXED_ENEMY_ROLLOUTS } from '@/engine/pvp';
 import { deriveAiSeed } from '@/engine/rng';
 import { createRegistry } from '@/engine/skills/registry';
 import type {
   AiDifficulty,
   BattleAction,
   BattleEvent,
+  BattlegroundEffect,
   BattleMode,
   BattleReplayPayload,
   BattleState,
   DeckDefinition,
   PlayerSide,
+  SkillId,
 } from '@/engine/types';
-import { getCardName, getSkillName, getStatusName, translate, type SupportedLocale } from '@/i18n';
+import { getBgeText, getCardName, getSkillName, getStatusName, translate, type SupportedLocale } from '@/i18n';
 import type { MatchRewardSummary } from './saveSchema';
+import { useArenaStore, type PvpOutcomeSummary } from './useArenaStore';
 import { usePlayerStore } from './usePlayerStore';
 
 export type BattlePlaybackPhase =
@@ -37,17 +51,25 @@ export interface MatchSetup {
   enemyDeckId: string;
   difficulty: AiDifficulty;
   mode: BattleMode;
-  matchType?: 'quick_battle' | 'campaign';
+  bgeId?: string | null;
+  matchType?: 'quick_battle' | 'campaign' | 'pvp' | 'tutorial_demo';
   missionId?: string | null;
+  pvpDefenderId?: string | null;
 }
 
 export interface ActiveMatchSnapshot {
   schemaVersion: 1;
-  matchType?: 'quick_battle' | 'campaign';
+  matchType?: 'quick_battle' | 'campaign' | 'pvp' | 'tutorial_demo';
   missionId?: string | null;
+  pvpDefenderId?: string | null;
   replay: BattleReplayPayload;
   difficulty: AiDifficulty;
   savedAt: string;
+}
+
+export interface PendingSkillIntro {
+  skillId: SkillId;
+  cardDefId: string;
 }
 
 export interface Popup {
@@ -78,8 +100,13 @@ interface BattleStore {
   defIds: Record<string, string>;
   savedMatch: ActiveMatchSnapshot | null;
   lastReward: MatchRewardSummary | null;
+  lastPvpOutcome: PvpOutcomeSummary | null;
   rewardClaimed: boolean;
+  pendingSkillIntro: PendingSkillIntro | null;
+  matchSkillIntroCount: number;
   startMatch(setup: MatchSetup, playerDeck: DeckDefinition, enemyDeck: DeckDefinition): void;
+  startTutorialDemoMatch(): void;
+  dismissSkillIntro(): void;
   playCard(handIndex: number): void;
   setSpeed(speed: PlaybackSpeed): void;
   toggleAuto(): void;
@@ -181,6 +208,11 @@ export function formatEvent(
         : translate(locale, 'log.matchStarted');
     case 'TURN_STARTED':
       return translate(locale, 'log.turnStarted', { side: who(e.side) });
+    case 'BGE_TRIGGERED':
+      return translate(locale, 'log.bgeTriggered', {
+        bge: getBgeText(e.bgeId, e.bgeId, locale).name,
+        skill: getSkillName(e.skillId, locale),
+      });
     case 'CARD_PLAYED':
       return translate(locale, 'log.cardPlayed', { side: who(e.side), card: nameOf(e.instanceId) });
     case 'CARD_SUMMONED':
@@ -191,6 +223,26 @@ export function formatEvent(
         skill: getSkillName(e.skillId, locale),
         value: e.value,
       });
+    case 'SKILL_NEGATED':
+      return translate(locale, 'log.skillNegated', {
+        target: nameOf(e.targetId),
+        skill: getSkillName(e.skillId, locale),
+        reason: translate(locale, e.reason === 'evade' ? 'negateReason.evade' : 'negateReason.silence'),
+      });
+    case 'SKILL_REFLECTED':
+      return translate(locale, 'log.skillReflected', {
+        reflector: nameOf(e.reflectorId),
+        skill: getSkillName(e.skillId, locale),
+        target: nameOf(e.newTargetId),
+      });
+    case 'STAT_CHANGED': {
+      const signed = (n: number): string => (n >= 0 ? `+${n}` : String(n));
+      return translate(locale, 'log.statChanged', {
+        target: nameOf(e.targetId),
+        atk: signed(e.attackDelta),
+        hp: signed(e.currentHpDelta),
+      });
+    }
     case 'ATTACK_DECLARED':
       return translate(locale, 'log.attackDeclared', {
         attacker: nameOf(e.attackerId),
@@ -240,9 +292,14 @@ function delayFor(e: BattleEvent): number {
     case 'CARD_PLAYED':
     case 'CARD_SUMMONED':
     case 'SKILL_ACTIVATED':
+    case 'SKILL_REFLECTED':
+    case 'SKILL_NEGATED':
+    case 'STAT_CHANGED':
     case 'HEAL_APPLIED':
     case 'STATUS_APPLIED':
       return 300;
+    case 'BGE_TRIGGERED':
+      return 200;
     case 'CARD_DESTROYED':
       return 350;
     case 'MATCH_ENDED':
@@ -252,10 +309,36 @@ function delayFor(e: BattleEvent): number {
   }
 }
 
-function popupFor(e: BattleEvent): Omit<Popup, 'id'> | null {
+function popupFor(e: BattleEvent, locale: SupportedLocale): Omit<Popup, 'id'> | null {
   if (e.type === 'DAMAGE_DEALT') return { targetId: e.targetId, text: `-${e.finalAmount}`, kind: 'damage' };
   if (e.type === 'POISON_TICKED') return { targetId: e.targetId, text: `-${e.damage}`, kind: 'poison' };
   if (e.type === 'HEAL_APPLIED' && e.amount > 0) return { targetId: e.targetId, text: `+${e.amount}`, kind: 'heal' };
+  if (e.type === 'STAT_CHANGED') {
+    const parts: string[] = [];
+    if (e.attackDelta !== 0) parts.push(`${e.attackDelta > 0 ? '+' : ''}${e.attackDelta}⚔`);
+    if (e.currentHpDelta !== 0) parts.push(`${e.currentHpDelta > 0 ? '+' : ''}${e.currentHpDelta}♥`);
+    if (parts.length > 0) {
+      return {
+        targetId: e.targetId,
+        text: parts.join(' '),
+        kind: e.attackDelta >= 0 && e.currentHpDelta >= 0 ? 'heal' : 'damage',
+      };
+    }
+  }
+  if (e.type === 'SKILL_NEGATED') {
+    return {
+      targetId: e.targetId,
+      text: getSkillName(e.reason === 'evade' ? 'Evade' : 'Silence', locale),
+      kind: 'status',
+    };
+  }
+  if (e.type === 'SKILL_REFLECTED') {
+    return {
+      targetId: e.reflectorId,
+      text: getSkillName('Reflect', locale),
+      kind: 'status',
+    };
+  }
   return null;
 }
 
@@ -267,6 +350,7 @@ function sfxForEvent(e: BattleEvent): SfxKind | null {
     case 'ATTACK_DECLARED':
       return 'attack';
     case 'SKILL_ACTIVATED':
+    case 'SKILL_REFLECTED':
       return 'skill';
     case 'HEAL_APPLIED':
       return e.amount > 0 ? 'heal' : null;
@@ -282,34 +366,77 @@ function sfxForEvent(e: BattleEvent): SfxKind | null {
 }
 
 export const useBattleStore = create<BattleStore>((set, get) => {
-  const buildReplay = (): BattleReplayPayload => {
-    const { seed, setup, playerDeck, enemyDeck, actions } = get();
+  const buildReplay = (overrideActions?: BattleAction[]): BattleReplayPayload => {
+    const { seed, setup, playerDeck, enemyDeck, actions, state } = get();
+    const isPvp = setup.matchType === 'pvp';
+    const bge = setup.bgeId ? getBgeById(setup.bgeId) : undefined;
+    const bges = state?.config.bges ?? (isPvp ? ACTIVE_PVP_SEASON.bges : bge ? [bge] : []);
     return {
       schemaVersion: 1,
       seed,
       config: {
         ...DEFAULT_BATTLE_CONFIG,
-        mode: setup.mode,
-        stalemateRule: setup.matchType === 'campaign' ? 'attacker_loss' : 'draw',
+        mode: isPvp ? ACTIVE_PVP_SEASON.mode : setup.mode,
+        stalemateRule: isPvp || setup.matchType === 'campaign' ? 'attacker_loss' : 'draw',
+        bges,
       },
-      aiMode: 'local_timed',
-      fixedEnemyRollouts: null,
+      aiMode: isPvp ? 'deterministic_fixed_rollouts' : 'local_timed',
+      fixedEnemyRollouts: isPvp ? PVP_FIXED_ENEMY_ROLLOUTS : null,
       playerDeck,
       enemyDeck,
-      actions,
+      actions: overrideActions ?? actions,
     };
   };
 
-  const finalizeMatch = (finalState: BattleState): MatchRewardSummary | null => {
+  const finalizeMatch = (
+    finalState: BattleState,
+    overrideActions?: BattleAction[]
+  ): MatchRewardSummary | null => {
     clearSnapshot();
     if (get().rewardClaimed || finalState.winner === null) {
       return get().lastReward;
     }
-    const { setup } = get();
+    const { setup, enemyDeck } = get();
     const outcome: 'win' | 'loss' | 'draw' =
       finalState.winner === 'player' ? 'win' : finalState.winner === 'enemy' ? 'loss' : 'draw';
     const endReason = finalState.endReason ?? 'commander_defeated';
     const playerPlayedTurns = finalState.sides.player.playedTurns;
+
+    if (setup.matchType === 'tutorial_demo') {
+      const completed =
+        outcome === 'win' ? usePlayerStore.getState().completeTutorialStep(1) : null;
+      const reward: MatchRewardSummary = {
+        gold: completed !== null ? 50 : 0,
+        sp: completed !== null ? 20 : 0,
+        isFirstClear: outcome === 'win' && completed !== null,
+        cardDropId: null,
+        cardDropAutoSalvagedSp: null,
+        unlockedCommanderId: null,
+        commanderDuplicateSp: 0,
+      };
+      set({ rewardClaimed: true, lastReward: reward, lastPvpOutcome: null });
+      return reward;
+    }
+
+    if (setup.matchType === 'pvp') {
+      const def = setup.pvpDefenderId ? getArenaDefenderById(setup.pvpDefenderId) : undefined;
+      const loc = usePlayerStore.getState().save.settings.locale;
+      const arenaRes = useArenaStore.getState().recordArenaMatchResult({
+        defenderId: def?.id ?? setup.enemyDeckId,
+        defenderName: def ? (loc === 'en' ? def.nameEn : def.nameDe) : enemyDeck.name,
+        defenderRating: def?.rating ?? 1000,
+        replay: buildReplay(overrideActions),
+        outcome,
+        endReason,
+        playerPlayedTurns,
+      });
+      set({
+        rewardClaimed: true,
+        lastReward: arenaRes.reward,
+        lastPvpOutcome: arenaRes.pvp,
+      });
+      return arenaRes.reward;
+    }
 
     const mission =
       setup.matchType === 'campaign' && setup.missionId
@@ -329,17 +456,19 @@ export const useBattleStore = create<BattleStore>((set, get) => {
           playerPlayedTurns,
         });
 
-    set({ rewardClaimed: true, lastReward: reward });
+    set({ rewardClaimed: true, lastReward: reward, lastPvpOutcome: null });
     return reward;
   };
 
   const persist = (): void => {
     try {
       const setup = get().setup;
+      if (setup.matchType === 'tutorial_demo') return;
       const snap: ActiveMatchSnapshot = {
         schemaVersion: 1,
         matchType: setup.matchType ?? 'quick_battle',
         missionId: setup.missionId ?? null,
+        pvpDefenderId: setup.pvpDefenderId ?? null,
         replay: buildReplay(),
         difficulty: setup.difficulty,
         savedAt: new Date().toISOString(),
@@ -361,7 +490,7 @@ export const useBattleStore = create<BattleStore>((set, get) => {
     );
     const sfx = speed !== 0 ? sfxForEvent(ev) : null;
     if (sfx) playSfx(sfx, playerSettings.audioMuted);
-    const p = popupFor(ev);
+    const p = popupFor(ev, loc);
     set((s) => ({
       log: line ? [...s.log, line] : s.log,
       popups: p ? [...s.popups, { ...p, id: popupId++ }] : s.popups,
@@ -393,8 +522,47 @@ export const useBattleStore = create<BattleStore>((set, get) => {
     requestAi(side);
   };
 
+  const findUnseenSkillIntro = (ev: BattleEvent): PendingSkillIntro | null => {
+    const { setup, state, speed, matchSkillIntroCount, defIds } = get();
+    if (setup.matchType !== 'campaign' || speed === 0 || !state) return null;
+    if (matchSkillIntroCount >= MAX_IN_BATTLE_SKILL_INTROS) return null;
+    const { tutorial } = usePlayerStore.getState().save;
+    if (tutorial.skipped || areAllEnabledSkillsSeen(tutorial.seenSkillIds, ACTIVE_RELEASE_CONFIG)) {
+      return null;
+    }
+    const seen = tutorial.seenSkillIds;
+    if (ev.type === 'SKILL_ACTIVATED') {
+      if (ACTIVE_RELEASE_CONFIG.enabledSkills.has(ev.skillId) && !seen.includes(ev.skillId)) {
+        return { skillId: ev.skillId, cardDefId: defIds[ev.sourceId] ?? '' };
+      }
+      return null;
+    }
+    if (ev.type === 'CARD_PLAYED' || ev.type === 'CARD_SUMMONED') {
+      const allField = [
+        state.sides.player.commander,
+        ...state.sides.player.structures,
+        ...state.sides.player.assaults,
+        state.sides.enemy.commander,
+        ...state.sides.enemy.structures,
+        ...state.sides.enemy.assaults,
+      ];
+      const card = allField.find((c) => c.instanceId === ev.instanceId);
+      if (!card) return null;
+      for (const s of card.skills) {
+        if (!ACTIVE_RELEASE_CONFIG.enabledSkills.has(s.id) || seen.includes(s.id)) continue;
+        const handler = registry.get(s.id);
+        const effTrigger = s.trigger ?? handler?.defaultTrigger;
+        if (handler && effTrigger !== 'onActivate') {
+          return { skillId: s.id, cardDefId: card.definitionId };
+        }
+      }
+    }
+    return null;
+  };
+
   const pump = (): void => {
-    const { eventQueue, speed } = get();
+    const { eventQueue, speed, pendingSkillIntro } = get();
+    if (pendingSkillIntro !== null) return;
     if (eventQueue.length === 0) {
       nextActor();
       return;
@@ -411,6 +579,16 @@ export const useBattleStore = create<BattleStore>((set, get) => {
       if (!ev) break;
       queue = rest;
       appendLog(ev);
+      const intro = findUnseenSkillIntro(ev);
+      if (intro) {
+        usePlayerStore.getState().markSkillsSeen([intro.skillId]);
+        set((s) => ({
+          eventQueue: queue,
+          pendingSkillIntro: intro,
+          matchSkillIntroCount: s.matchSkillIntroCount + 1,
+        }));
+        return;
+      }
       const d = delayFor(ev);
       if (d > 0) {
         set({ eventQueue: queue });
@@ -441,8 +619,12 @@ export const useBattleStore = create<BattleStore>((set, get) => {
   const requestAi = (side: PlayerSide): void => {
     const { state, setup, seed, auto } = get();
     if (!state) return;
-    const difficulty: AiDifficulty = side === 'player' ? 'hard' : setup.difficulty;
+    const isDeterministicPvpEnemy = setup.matchType === 'pvp' && side === 'enemy';
+    const difficulty: AiDifficulty =
+      side === 'player' || isDeterministicPvpEnemy ? 'hard' : setup.difficulty;
     const profile = DIFFICULTY_PROFILES[difficulty];
+    const timeBudgetMs = isDeterministicPvpEnemy ? 60_000 : profile.timeBudgetMs;
+    const maxRollouts = isDeterministicPvpEnemy ? PVP_FIXED_ENEMY_ROLLOUTS : profile.maxRollouts;
     const requestId = nextRequestId++;
     pendingAiRequestId = requestId;
     set({ phase: 'ai_thinking' });
@@ -452,7 +634,12 @@ export const useBattleStore = create<BattleStore>((set, get) => {
       if (pendingAiRequestId !== requestId) return;
       pendingAiRequestId = null;
       handlers.delete(requestId);
-      const r = chooseMove(state, side, { registry, catalogById: CARD_CATALOG_BY_ID }, { timeBudgetMs: 100, maxRollouts: 15, seed: aiSeed });
+      const r = chooseMove(state, side, { registry, catalogById: CARD_CATALOG_BY_ID }, {
+        timeBudgetMs: isDeterministicPvpEnemy ? 60_000 : 100,
+        maxRollouts: isDeterministicPvpEnemy ? PVP_FIXED_ENEMY_ROLLOUTS : 15,
+        seed: aiSeed,
+        epsilon: isDeterministicPvpEnemy ? 0 : profile.epsilon,
+      });
       applyAction(r.action);
     };
 
@@ -476,15 +663,15 @@ export const useBattleStore = create<BattleStore>((set, get) => {
       worker?.terminate();
       worker = null;
       fallback();
-    }, profile.timeBudgetMs + 1500);
+    }, timeBudgetMs + 1500);
     const req: AiWorkerRequest = {
       type: 'CHOOSE_MOVE',
       requestId,
       state,
       side,
       difficulty,
-      timeBudgetMs: profile.timeBudgetMs,
-      maxRollouts: profile.maxRollouts,
+      timeBudgetMs,
+      maxRollouts,
       seed: aiSeed,
     };
     w.postMessage(req);
@@ -496,14 +683,18 @@ export const useBattleStore = create<BattleStore>((set, get) => {
     playerDeck: DeckDefinition,
     enemyDeck: DeckDefinition,
     seed: number,
-    replayActions: BattleAction[]
+    replayActions: BattleAction[],
+    explicitBges?: readonly BattlegroundEffect[]
   ): void => {
     clearTimers();
     pendingAiRequestId = null;
+    const isPvp = setup.matchType === 'pvp';
+    const bge = setup.bgeId ? getBgeById(setup.bgeId) : undefined;
     const config = {
       ...DEFAULT_BATTLE_CONFIG,
-      mode: setup.mode,
-      stalemateRule: setup.matchType === 'campaign' ? ('attacker_loss' as const) : ('draw' as const),
+      mode: isPvp ? ACTIVE_PVP_SEASON.mode : setup.mode,
+      stalemateRule: isPvp || setup.matchType === 'campaign' ? ('attacker_loss' as const) : ('draw' as const),
+      bges: explicitBges ?? (isPvp ? ACTIVE_PVP_SEASON.bges : bge ? [bge] : []),
     };
     let { state } = initBattle(playerDeck, enemyDeck, seed, config, CARD_CATALOG_BY_ID);
     for (const a of replayActions) {
@@ -528,14 +719,17 @@ export const useBattleStore = create<BattleStore>((set, get) => {
       currentEvent: null,
       names: collectNames(state, {}),
       defIds: collectDefIds(state, {}),
-      speed: preferredSpeed,
+      speed: setup.matchType === 'tutorial_demo' ? 1 : preferredSpeed,
       auto: false,
       savedMatch: null,
       lastReward: null,
+      lastPvpOutcome: null,
       rewardClaimed: false,
+      pendingSkillIntro: null,
+      matchSkillIntroCount: 0,
       phase: 'playing_events',
     });
-    if (replayActions.length === 0) persist();
+    if (replayActions.length === 0 && setup.matchType !== 'tutorial_demo') persist();
     nextActor();
   };
 
@@ -566,11 +760,35 @@ export const useBattleStore = create<BattleStore>((set, get) => {
     defIds: {},
     savedMatch: loadSnapshot(),
     lastReward: null,
+    lastPvpOutcome: null,
     rewardClaimed: false,
+    pendingSkillIntro: null,
+    matchSkillIntroCount: 0,
 
     startMatch(setup, playerDeck, enemyDeck) {
       clearSnapshot();
       begin(setup, playerDeck, enemyDeck, Math.floor(Math.random() * 0x7fffffff) + 1, []);
+    },
+    startTutorialDemoMatch() {
+      clearSnapshot();
+      begin(
+        {
+          playerDeckId: TUTORIAL_PLAYER_DECK.id,
+          enemyDeckId: TUTORIAL_ENEMY_DECK.id,
+          difficulty: 'easy',
+          mode: 'standard',
+          matchType: 'tutorial_demo',
+        },
+        TUTORIAL_PLAYER_DECK,
+        TUTORIAL_ENEMY_DECK,
+        TUTORIAL_DEMO_SEED,
+        []
+      );
+    },
+    dismissSkillIntro() {
+      if (get().pendingSkillIntro === null) return;
+      set({ pendingSkillIntro: null });
+      pump();
     },
     playCard(handIndex) {
       const { phase, state } = get();
@@ -603,11 +821,12 @@ export const useBattleStore = create<BattleStore>((set, get) => {
       eventQueue.forEach(appendLog);
       set({ phase: 'skipping', eventQueue: [] });
       const finish = (finalState: BattleState, taken: BattleAction[]): void => {
-        finalizeMatch(finalState);
+        const allActions = [...get().actions, ...taken];
+        finalizeMatch(finalState, allActions);
         const loc = usePlayerStore.getState().save.settings.locale;
         set((s) => ({
           state: finalState,
-          actions: [...s.actions, ...taken],
+          actions: allActions,
           log: [...s.log, translate(loc, 'log.matchSkipped')],
           names: collectNames(finalState, s.names),
           defIds: collectDefIds(finalState, s.defIds),
@@ -615,13 +834,15 @@ export const useBattleStore = create<BattleStore>((set, get) => {
           currentEvent: null,
         }));
       };
+      const isPvp = setup.matchType === 'pvp';
       const params = {
         playerDifficulty: 'hard' as const,
-        enemyDifficulty: setup.difficulty,
+        enemyDifficulty: isPvp ? ('hard' as const) : setup.difficulty,
         skipBudgetMsPerTurn: 40,
         skipMaxRolloutsPerTurn: 24,
-        fixedEnemyRollouts: null,
+        fixedEnemyRollouts: isPvp ? PVP_FIXED_ENEMY_ROLLOUTS : null,
         seed: deriveAiSeed(seed, state.turnNumber),
+        ...(isPvp ? { matchSeed: seed } : {}),
       };
       const requestId = nextRequestId++;
       const w = getWorker();
@@ -656,13 +877,16 @@ export const useBattleStore = create<BattleStore>((set, get) => {
           enemyDeckId: snap.replay.enemyDeck.id,
           difficulty: snap.difficulty,
           mode: snap.replay.config.mode,
+          bgeId: snap.replay.config.bges[0]?.id ?? null,
           matchType: snap.matchType ?? 'quick_battle',
           missionId: snap.missionId ?? null,
+          pvpDefenderId: snap.pvpDefenderId ?? null,
         },
         snap.replay.playerDeck,
         snap.replay.enemyDeck,
         snap.replay.seed,
-        snap.replay.actions
+        snap.replay.actions,
+        snap.replay.config.bges
       );
     },
     discardSaved() {
@@ -690,6 +914,18 @@ export const useBattleStore = create<BattleStore>((set, get) => {
             endReason: 'surrender',
             playerPlayedTurns: state.sides.player.playedTurns,
           });
+        } else if (snap.matchType === 'pvp') {
+          const def = snap.pvpDefenderId ? getArenaDefenderById(snap.pvpDefenderId) : undefined;
+          const loc = usePlayerStore.getState().save.settings.locale;
+          useArenaStore.getState().recordArenaMatchResult({
+            defenderId: def?.id ?? snap.replay.enemyDeck.id,
+            defenderName: def ? (loc === 'en' ? def.nameEn : def.nameDe) : snap.replay.enemyDeck.name,
+            defenderRating: def?.rating ?? 1000,
+            replay: snap.replay,
+            outcome: 'loss',
+            endReason: 'surrender',
+            playerPlayedTurns: state.sides.player.playedTurns,
+          });
         } else {
           usePlayerStore.getState().recordMatchResult({
             outcome: 'loss',
@@ -705,7 +941,17 @@ export const useBattleStore = create<BattleStore>((set, get) => {
       clearTimers();
       pendingAiRequestId = null;
       clearSnapshot();
-      set({ phase: 'idle', state: null, log: [], popups: [], eventQueue: [], currentEvent: null, auto: false });
+      set({
+        phase: 'idle',
+        state: null,
+        log: [],
+        popups: [],
+        eventQueue: [],
+        currentEvent: null,
+        auto: false,
+        pendingSkillIntro: null,
+        matchSkillIntroCount: 0,
+      });
     },
   };
 });

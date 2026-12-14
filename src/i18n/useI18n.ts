@@ -3,12 +3,14 @@ import type { CampaignChapter, CampaignMission } from '@/data/campaign';
 import type { BattleStatusKind, DeckDefinition, FactionId, SkillId } from '@/engine/types';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import {
+  getBgeText,
   getCardName,
   getChapterText,
   getDeckDisplayName,
   getFactionArchetype,
   getFactionName,
   getMissionText,
+  getSkillDescription,
   getSkillName,
   getStatusName,
   translate,
@@ -82,6 +84,16 @@ export function useI18n() {
     [locale]
   );
 
+  const skillDescription = useCallback(
+    (skillId: SkillId) => getSkillDescription(skillId, locale),
+    [locale]
+  );
+
+  const bgeText = useCallback(
+    (bgeId: string, fallbackName: string) => getBgeText(bgeId, fallbackName, locale),
+    [locale]
+  );
+
   const statusName = useCallback(
     (status: BattleStatusKind) => getStatusName(status, locale),
     [locale]
@@ -98,6 +110,8 @@ export function useI18n() {
     missionText,
     deckName,
     skillName,
+    skillDescription,
+    bgeText,
     statusName,
   };
 }

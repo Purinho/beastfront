@@ -43,4 +43,7 @@ export const AI_REFERENCE_DECKS: readonly DeckDefinition[] = [
   aiDeck('ai_ironburrow_bulwark', 'Eisenbau-Bollwerk', 'cmd_ib_brann', [['ib_01', 2], ['ib_02', 2], ['ib_03', 2], ['ib_04', 2], ['ib_05', 1], ['ib_06', 1]]),
   aiDeck('ai_stormwing_blitz', 'Sturmschwingen-Blitz', 'cmd_sw_nyx', [['sw_01', 2], ['sw_02', 2], ['sw_03', 2], ['sw_04', 2], ['sw_05', 1], ['sw_06', 1]]),
   aiDeck('ai_venomfang_swarm', 'Giftzahn-Meute', 'cmd_vf_krax', [['vf_01', 2], ['vf_02', 2], ['vf_03', 2], ['vf_04', 2], ['vf_05', 1], ['vf_07', 1]]),
+  aiDeck('ai_hollowhive_swarm', 'Tiefschwarm-Netz', 'cmd_hh_skarr', [['hh_01', 2], ['hh_02', 2], ['hh_03', 2], ['hh_04', 2], ['hh_05', 1], ['hh_06', 1]]),
+  aiDeck('ai_suncrest_grove', 'Sonnenhain-Garde', 'cmd_sc_oron', [['sc_01', 2], ['sc_02', 2], ['sc_03', 2], ['sc_04', 2], ['sc_05', 1], ['sc_06', 1]]),
+  aiDeck('ai_primordial_aether', 'Urgeist-Konvergenz', 'cmd_pm_sylva', [['pm_01', 2], ['pm_02', 2], ['pm_03', 1], ['pm_04', 1], ['ib_04', 2], ['sw_04', 2]]),
 ];

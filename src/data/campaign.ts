@@ -1,15 +1,23 @@
 import { CARD_CATALOG_BY_ID } from '@/data/cards';
 import { MAX_LEVEL_BY_RARITY } from '@/data/economy';
+import { resolveCardStats } from '@/engine/cardStats';
+import { createRegistry } from '@/engine/skills/registry';
 import type {
   AiDifficulty,
   BattleMode,
+  CardDefinition,
   DeckCardRef,
   DeckDefinition,
   FactionId,
   FusionTier,
   ReleaseConfig,
+  SkillId,
+  SkillRegistry,
   SkillWave,
 } from '@/engine/types';
+import { isCardUnlocked } from '@/engine/validation';
+
+const campaignRegistry = createRegistry();
 
 export interface CampaignReward {
   gold: number;
@@ -95,13 +103,12 @@ export const CAMPAIGN_CHAPTERS: readonly CampaignChapter[] = [
         wave: 1,
         mode: 'standard',
         difficulty: 'easy',
-        summary: 'Erste Patrouille aus Schilddachsen und Höhlen-Bibern.',
+        summary: 'Erste Patrouille aus Schilddachsen, Palisaden und Schildkröten.',
         enemyDeck: buildDeck('cmp_c1_m1', 'Grenzposten', 'cmd_ib_brann', 1, [
-          ['ib_01', 2, 'single', 1],
-          ['ib_02', 2, 'single', 1],
+          ['ib_01', 4, 'single', 1],
           ['ib_03', 2, 'single', 1],
-          ['ib_04', 2, 'single', 1],
           ['ib_05', 2, 'single', 1],
+          ['ib_06', 2, 'single', 1],
         ]),
         firstClearReward: { gold: 80, sp: 30, cardDropId: 'ib_02' },
       },
@@ -114,12 +121,11 @@ export const CAMPAIGN_CHAPTERS: readonly CampaignChapter[] = [
         wave: 1,
         mode: 'standard',
         difficulty: 'easy',
-        summary: 'Befestigter Pass mit Granit-Palisaden und Bastions-Schreinen.',
+        summary: 'Befestigter Pass, an dem Höhlen-Biber gegnerische Mauern einreißen.',
         enemyDeck: buildDeck('cmp_c1_m2', 'Palisaden-Pass', 'cmd_ib_brann', 2, [
-          ['ib_01', 2, 'single', 2],
-          ['ib_02', 2, 'single', 2],
+          ['ib_01', 3, 'single', 2],
+          ['ib_02', 3, 'single', 2],
           ['ib_03', 2, 'single', 2],
-          ['ib_04', 2, 'single', 2],
           ['ib_05', 2, 'single', 2],
         ]),
         firstClearReward: { gold: 90, sp: 35, cardDropId: 'ib_05' },
@@ -548,13 +554,12 @@ export const CAMPAIGN_CHAPTERS: readonly CampaignChapter[] = [
         wave: 3,
         mode: 'surge',
         difficulty: 'hard',
-        summary: 'Sylvas Äther-Kirins und Runen-Monolithen vereinen mehrere Fraktionen.',
+        summary: 'Sylvas Äther-Kirins, Urgeist-Behemoths und Runen-Bastionen vereinen mehrere Fraktionen.',
         enemyDeck: buildDeck('cmp_c6_m1', 'Äther-Riss', 'cmd_pm_sylva', 7, [
-          ['pm_01', 2, 'quad', 1],
-          ['pm_02', 2, 'quad', 1],
-          ['pm_03', 2, 'quad', 1],
+          ['pm_01', 3, 'quad', 1],
+          ['pm_02', 3, 'quad', 1],
           ['ib_12', 2, 'quad', 1],
-          ['sw_12', 2, 'quad', 1],
+          ['sc_06', 2, 'quad', 1],
         ]),
         firstClearReward: { gold: 160, sp: 75, cardDropId: 'pm_01' },
       },
@@ -567,14 +572,12 @@ export const CAMPAIGN_CHAPTERS: readonly CampaignChapter[] = [
         wave: 3,
         mode: 'surge',
         difficulty: 'hard',
-        summary: 'Silence, Sap, Wither und Summon-Schwärme brechen Buff-Decks.',
+        summary: 'Fluch-Mantisse und Mal-Hyänen belegen Ziele mit Stille, Entzug, Mal und Seuche.',
         enemyDeck: buildDeck('cmp_c6_m2', 'Seuchen-Konvergenz', 'cmd_hh_skarr', 8, [
           ['hh_06', 2, 'quad', 2],
-          ['hh_09', 2, 'quad', 2],
-          ['vf_12', 2, 'quad', 2],
-          ['pm_03', 2, 'quad', 2],
-          ['vf_13', 1, 'quad', 2],
-          ['hh_10', 1, 'quad', 2],
+          ['hh_09', 3, 'quad', 2],
+          ['vf_12', 3, 'quad', 2],
+          ['vf_07', 2, 'quad', 2],
         ]),
         firstClearReward: { gold: 180, sp: 85, cardDropId: 'pm_03' },
       },
@@ -587,14 +590,13 @@ export const CAMPAIGN_CHAPTERS: readonly CampaignChapter[] = [
         wave: 3,
         mode: 'surge',
         difficulty: 'hard',
-        summary: 'Dämmerungs-Eulen spiegeln Angriffe per Reflect und stapeln Barrier.',
+        summary: 'Dämmerungs-Eulen, Chimären und Mörser-Schwingen kombinieren Spiegelung, Vergeltung und Sperrfeuer.',
         enemyDeck: buildDeck('cmp_c6_m3', 'Patriarchen-Prüfung', 'cmd_sc_oron', 9, [
-          ['sc_06', 2, 'quad', 3],
           ['sc_09', 2, 'quad', 3],
-          ['pm_02', 2, 'quad', 3],
           ['pm_04', 2, 'quad', 3],
-          ['ib_13', 1, 'quad', 3],
-          ['sc_10', 1, 'quad', 3],
+          ['sc_10', 2, 'quad', 3],
+          ['sw_12', 2, 'quad', 3],
+          ['ib_13', 2, 'quad', 3],
         ]),
         firstClearReward: { gold: 210, sp: 100, cardDropId: 'pm_04' },
       },
@@ -607,13 +609,13 @@ export const CAMPAIGN_CHAPTERS: readonly CampaignChapter[] = [
         wave: 3,
         mode: 'surge',
         difficulty: 'hard',
-        summary: 'Urgeist-Orakel Sylva entfesselt Funken-Phönix und Weltengeist-Leviathan auf Max-Stufe.',
+        summary: 'Urgeist-Orakel Sylva entfesselt Runen-Monolithen, Phönix-Brut und den Weltengeist-Leviathan.',
         enemyDeck: buildDeck('cmp_c6_m4', 'Weltengeist-Herz', 'cmd_pm_sylva', 10, [
           ['pm_01', 2, 'quad', 'max'],
-          ['pm_02', 2, 'quad', 'max'],
           ['pm_03', 2, 'quad', 'max'],
           ['pm_04', 2, 'quad', 'max'],
-          ['pm_05', 1, 'quad', 'max'],
+          ['pm_05', 2, 'quad', 'max'],
+          ['hh_10', 1, 'quad', 'max'],
           ['pm_06', 1, 'quad', 'max'],
         ]),
         firstClearReward: {
@@ -636,9 +638,63 @@ export function getCampaignMissionById(missionId: string): CampaignMission | und
 }
 
 /**
- * Eine Mission ist freigeschaltet, wenn sie zur aktiven Release-Welle gehört
- * und alle vorhergehenden Missionen derselben Release-Welle (oder desselben Kapitels/Vorkapitels)
- * abgeschlossen wurden. Erste Mission jedes freigeschalteten Kapitels bzw. lineare Progression K1->K6.
+ * Prüft, ob Commander, alle 10 Gegnerkarten sowie eventuelle Drop-/Commander-Belohnungen
+ * einer Mission gemäß ReleaseConfig (activeWave, enabledFactions, enabledSkills) erlaubt sind.
+ */
+export function isMissionAllowedByConfig(
+  mission: CampaignMission,
+  config: ReleaseConfig,
+  catalogById: Readonly<Record<string, CardDefinition>> = CARD_CATALOG_BY_ID,
+  registry: SkillRegistry = campaignRegistry
+): boolean {
+  if (mission.wave > config.activeWave) return false;
+  const cardIds = new Set<string>([
+    mission.enemyDeck.commanderId,
+    ...mission.enemyDeck.cards.map((c) => c.definitionId),
+  ]);
+  if (mission.firstClearReward.cardDropId) {
+    cardIds.add(mission.firstClearReward.cardDropId);
+  }
+  if (mission.firstClearReward.commanderUnlockId) {
+    cardIds.add(mission.firstClearReward.commanderUnlockId);
+  }
+  for (const id of cardIds) {
+    const def = catalogById[id];
+    if (!def || !isCardUnlocked(def, catalogById, config, registry)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Index der ersten Mission, die laut ReleaseConfig gesperrt ist (davor stoppt die Kampagne).
+ */
+export function getCampaignConfigStopIndex(
+  config: ReleaseConfig,
+  catalogById: Readonly<Record<string, CardDefinition>> = CARD_CATALOG_BY_ID,
+  registry: SkillRegistry = campaignRegistry
+): number {
+  const stopIdx = ALL_CAMPAIGN_MISSIONS.findIndex(
+    (m) => !isMissionAllowedByConfig(m, config, catalogById, registry)
+  );
+  return stopIdx < 0 ? ALL_CAMPAIGN_MISSIONS.length : stopIdx;
+}
+
+export function isMissionBlockedByConfig(
+  missionId: string,
+  config: ReleaseConfig,
+  catalogById: Readonly<Record<string, CardDefinition>> = CARD_CATALOG_BY_ID,
+  registry: SkillRegistry = campaignRegistry
+): boolean {
+  const idx = ALL_CAMPAIGN_MISSIONS.findIndex((m) => m.id === missionId);
+  if (idx < 0) return true;
+  return idx >= getCampaignConfigStopIndex(config, catalogById, registry);
+}
+
+/**
+ * Eine Mission ist freigeschaltet, wenn sie (und alle Vorkapitel) laut ReleaseConfig erlaubt sind
+ * und die direkt vorhergehende Mission abgeschlossen wurde.
  */
 export function isMissionUnlocked(
   missionId: string,
@@ -647,8 +703,7 @@ export function isMissionUnlocked(
 ): boolean {
   const idx = ALL_CAMPAIGN_MISSIONS.findIndex((m) => m.id === missionId);
   if (idx < 0) return false;
-  const mission = ALL_CAMPAIGN_MISSIONS[idx]!;
-  if (mission.wave > config.activeWave) return false;
+  if (isMissionBlockedByConfig(missionId, config)) return false;
   if (idx === 0) return true;
   const prev = ALL_CAMPAIGN_MISSIONS[idx - 1]!;
   return completedMissionIds.includes(prev.id);
@@ -661,5 +716,36 @@ export function getNextCampaignMission(
   const idx = ALL_CAMPAIGN_MISSIONS.findIndex((m) => m.id === missionId);
   if (idx < 0 || idx + 1 >= ALL_CAMPAIGN_MISSIONS.length) return null;
   const next = ALL_CAMPAIGN_MISSIONS[idx + 1]!;
-  return next.wave <= config.activeWave ? next : null;
+  return isMissionBlockedByConfig(next.id, config) ? null : next;
+}
+
+export function getMissionActiveSkillIds(
+  mission: CampaignMission,
+  catalogById: Readonly<Record<string, CardDefinition>> = CARD_CATALOG_BY_ID
+): SkillId[] {
+  const seen = new Set<SkillId>();
+  const cmdDef = catalogById[mission.enemyDeck.commanderId];
+  if (cmdDef) {
+    for (const s of resolveCardStats(cmdDef, null, mission.enemyDeck.commanderLevel).skills) {
+      seen.add(s.id);
+    }
+  }
+  for (const ref of mission.enemyDeck.cards) {
+    const def = catalogById[ref.definitionId];
+    if (!def) continue;
+    for (const s of resolveCardStats(def, ref.fusionTier, ref.level).skills) {
+      seen.add(s.id);
+    }
+  }
+  return [...seen];
+}
+
+export function getUnseenMissionSkills(
+  mission: CampaignMission,
+  seenSkillIds: readonly string[],
+  config: ReleaseConfig
+): SkillId[] {
+  return getMissionActiveSkillIds(mission).filter(
+    (skillId) => config.enabledSkills.has(skillId) && !seenSkillIds.includes(skillId)
+  );
 }

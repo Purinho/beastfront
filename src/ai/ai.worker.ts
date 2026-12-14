@@ -40,6 +40,7 @@ scope.onmessage = (e) => {
         skipMaxRolloutsPerTurn: req.skipMaxRolloutsPerTurn,
         fixedEnemyRollouts: req.fixedEnemyRollouts,
         seed: req.seed,
+        ...(req.matchSeed !== undefined ? { matchSeed: req.matchSeed } : {}),
       });
       scope.postMessage({
         type: 'MATCH_SKIPPED',

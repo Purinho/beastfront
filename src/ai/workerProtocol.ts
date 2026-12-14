@@ -21,6 +21,7 @@ export type AiWorkerRequest =
       skipMaxRolloutsPerTurn: number;
       fixedEnemyRollouts: number | null;
       seed: number;
+      matchSeed?: number;
     }
   | { type: 'CANCEL'; requestId: number };
 

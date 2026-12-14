@@ -28,6 +28,10 @@ interface Props {
   definitionId: string;
   fusionTier?: FusionTier;
   initialLevel: number;
+  allowFusion: boolean;
+  allowQuadFusion?: boolean | undefined;
+  allowSalvageAndCraft?: boolean | undefined;
+  highlightUpgrade?: boolean | undefined;
   initialTab?: ActionTab;
   onClose: () => void;
 }
@@ -36,16 +40,21 @@ export function CollectionCardModal({
   definitionId,
   fusionTier = 'single',
   initialLevel,
+  allowFusion,
+  allowQuadFusion = true,
+  allowSalvageAndCraft = true,
+  highlightUpgrade = false,
   initialTab,
   onClose,
 }: Props) {
-  const { locale, t, cardName, factionName } = useI18n();
+  const { locale, t, cardName, factionName, skillDescription } = useI18n();
   const save = usePlayerStore((s) => s.save);
   const upgradeCard = usePlayerStore((s) => s.upgradeCard);
   const upgradeCommander = usePlayerStore((s) => s.upgradeCommander);
   const fuseCard = usePlayerStore((s) => s.fuseCard);
   const salvageCard = usePlayerStore((s) => s.salvageCard);
   const craftCard = usePlayerStore((s) => s.craftCard);
+  const toggleFavoriteCard = usePlayerStore((s) => s.toggleFavoriteCard);
 
   const def = CARD_CATALOG_BY_ID[definitionId];
   const [tier, setTier] = useState<FusionTier>(fusionTier);
@@ -65,6 +74,8 @@ export function CollectionCardModal({
   );
 
   if (!def) return null;
+
+  const isFavorite = save.favoriteCardIds.includes(def.id);
 
   const effectiveLevel = isCommander ? (save.commanders[definitionId]?.level ?? level) : level;
   const maxLevel = isCommander ? COMMANDER_MAX_LEVEL : MAX_LEVEL_BY_RARITY[def.rarity];
@@ -128,7 +139,7 @@ export function CollectionCardModal({
   };
 
   const handleFuse = (): void => {
-    if (tier === 'quad') return;
+    if (!allowFusion || tier === 'quad' || (tier === 'dual' && !allowQuadFusion)) return;
     const res = fuseCard(definitionId, tier);
     if (res.ok) {
       setTier(res.nextTier);
@@ -192,8 +203,16 @@ export function CollectionCardModal({
   );
 
   const visibleTabs: ActionTab[] = isCommander
-    ? ['level', 'craft']
-    : ['level', 'fuse', 'salvage', 'craft'];
+    ? allowSalvageAndCraft
+      ? ['level', 'craft']
+      : ['level']
+    : [
+        'level',
+        ...(allowFusion ? (['fuse'] as const) : []),
+        ...(allowSalvageAndCraft ? (['salvage', 'craft'] as const) : []),
+      ];
+
+  const quadLockedHere = tier === 'dual' && !allowQuadFusion;
 
   const nextFusionTier = tier === 'single' ? 'dual' : tier === 'dual' ? 'quad' : null;
   const fusedPreviewStats =
@@ -205,7 +224,7 @@ export function CollectionCardModal({
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92dvh] w-full max-w-2xl flex-col gap-3 overflow-y-auto rounded-xl border border-[#D97706]/50 bg-[#292524] p-4 text-sm text-[#F5F5F4] shadow-2xl sm:flex-row"
+        className="adventure-panel flex max-h-[92dvh] w-full max-w-2xl flex-col gap-3 overflow-y-auto rounded-2xl border-2 p-3 text-sm text-[#F5F5F4] shadow-2xl sm:flex-row sm:p-4"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Left: Card preview */}
@@ -256,7 +275,10 @@ export function CollectionCardModal({
                   ) : (
                     currentStats.skills.map((s, idx) => (
                       <li key={idx} className="rounded bg-[#292524] px-2 py-1">
-                        {skillLabel(s, locale)}
+                        <p className="font-semibold text-[#F5F5F4]">{skillLabel(s, locale)}</p>
+                        <p className="text-[11px] leading-snug text-[#A8A29E]">
+                          {skillDescription(s.id)}
+                        </p>
                       </li>
                     ))
                   )}
@@ -273,14 +295,30 @@ export function CollectionCardModal({
               <p className="text-xs text-[#A8A29E]">
                 {t('collection.balance')} <strong className="text-[#DDD6FE]">{save.sp} SP</strong>
               </p>
-              <button
-                type="button"
-                onClick={onClose}
-                className="min-h-[40px] min-w-[40px] rounded-md border border-[#44403C] text-sm text-[#A8A29E]"
-                aria-label={t('common.close')}
-              >
-                ✕
-              </button>
+              <div className="flex items-center gap-1.5">
+                {!isCommander && allowSalvageAndCraft && (
+                  <button
+                    type="button"
+                    onClick={() => toggleFavoriteCard(def.id)}
+                    className={
+                      'min-h-[36px] rounded-lg border px-2.5 text-xs font-bold transition ' +
+                      (isFavorite
+                        ? 'border-[#F59E0B] bg-[#F59E0B]/20 text-[#FDE047]'
+                        : 'border-[#7C5832] bg-[#1C1410] text-[#D6D3D1]')
+                    }
+                  >
+                    {isFavorite ? `★ ${t('collection.favoritedBtn')}` : `☆ ${t('collection.favoriteBtn')}`}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="min-h-[36px] min-w-[36px] rounded-lg border border-[#7C5832] bg-[#1C1410] text-sm text-[#FDE68A]"
+                  aria-label={t('common.close')}
+                >
+                  ✕
+                </button>
+              </div>
             </div>
 
             <div className="flex gap-1">
@@ -375,7 +413,9 @@ export function CollectionCardModal({
                         </span>
                       </div>
                     )}
-                    {fuseCheck?.ok ? (
+                    {quadLockedHere ? (
+                      <p className="text-[#FDE68A]">{t('collection.quadLockedNote')}</p>
+                    ) : fuseCheck?.ok ? (
                       <>
                         {fuseCheck.affectedDecks.some((d) => d.dropsBelowTen) && (
                           <div className="rounded border border-[#F59E0B]/60 bg-[#451A03]/50 p-2 text-[#FDE68A]">
@@ -461,7 +501,10 @@ export function CollectionCardModal({
                 type="button"
                 disabled={!canUpgrade}
                 onClick={handleUpgrade}
-                className="min-h-[44px] flex-1 rounded-lg bg-[#D97706] px-4 font-bold text-[#1C1917] disabled:cursor-not-allowed disabled:bg-[#44403C] disabled:text-[#A8A29E]"
+                className={
+                  'min-h-[44px] flex-1 rounded-lg bg-[#D97706] px-4 font-bold text-[#1C1917] disabled:cursor-not-allowed disabled:bg-[#44403C] disabled:text-[#A8A29E] ' +
+                  (highlightUpgrade && canUpgrade ? 'ring-2 ring-[#FDE047] animate-pulse' : '')
+                }
               >
                 {upgradeCost === null
                   ? t('collection.btnMaxLevel')
@@ -476,11 +519,11 @@ export function CollectionCardModal({
             {tab === 'fuse' && !isCommander && (
               <button
                 type="button"
-                disabled={!fuseCheck?.ok}
+                disabled={quadLockedHere || !fuseCheck?.ok}
                 onClick={handleFuse}
                 className="min-h-[44px] flex-1 rounded-lg bg-[#D97706] px-4 font-bold text-[#1C1917] disabled:cursor-not-allowed disabled:bg-[#44403C] disabled:text-[#A8A29E]"
               >
-                {fuseCheck?.ok
+                {!quadLockedHere && fuseCheck?.ok
                   ? t('collection.btnFuse', { tier: fuseCheck.nextTier.toUpperCase() })
                   : t('collection.btnFuseUnavailable')}
               </button>

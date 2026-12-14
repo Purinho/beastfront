@@ -1,15 +1,23 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { BattleCard } from '@/components/BattleCard';
+import { BattleFxOverlay } from '@/components/BattleFxOverlay';
+import { BiomeArenaBackdrop } from '@/components/BiomeArenaBackdrop';
 import { CardDetailModal } from '@/components/CardDetailModal';
 import { CombatLogDrawer } from '@/components/CombatLogDrawer';
 import { RotateOverlay } from '@/components/RotateOverlay';
+import { SkillIntroModal, TutorialBanner } from '@/components/TutorialOverlay';
+import { CURATED_BGES } from '@/data/bges';
 import { getNextCampaignMission } from '@/data/campaign';
 import { CARD_CATALOG_BY_ID } from '@/data/cards';
 import { ACTIVE_RELEASE_CONFIG } from '@/data/releaseConfig';
 import { AI_REFERENCE_DECKS } from '@/data/starterDecks';
+import { calculateDeckPower } from '@/engine/deckPower';
+import { getLeagueForRating } from '@/engine/pvp';
 import { createRegistry } from '@/engine/skills/registry';
 import type { AiDifficulty, BattleCardInstance, BattleMode, DeckDefinition, PlayerSide } from '@/engine/types';
 import { validateDeck } from '@/engine/validation';
+import { useCompactLandscape } from '@/hooks/useCompactLandscape';
 import { formatValidationError } from '@/i18n';
 import { useI18n } from '@/i18n/useI18n';
 import { useBattleStore, type MatchSetup, type PlaybackSpeed } from '@/store/useBattleStore';
@@ -23,10 +31,10 @@ const MODE_IDS: readonly BattleMode[] = ['standard', 'surge'];
 
 function chip(active: boolean): string {
   return (
-    'min-h-[44px] rounded-md border px-3 text-xs sm:text-sm ' +
+    'min-h-[38px] tall-landscape:min-h-[42px] rounded-lg border px-2.5 text-xs sm:text-sm ' +
     (active
-      ? 'border-[#D97706] bg-[#D97706] font-semibold text-[#1C1917]'
-      : 'border-[#57534E] bg-[#1C1917] text-[#F5F5F4]')
+      ? 'border-[#F59E0B] bg-[#D97706] font-bold text-[#1C1917]'
+      : 'border-[#7C5832] bg-[#1C1410]/90 text-[#F5F5F4]')
   );
 }
 
@@ -35,9 +43,10 @@ interface NavProps {
 }
 
 export function QuickBattleSetup({ onNavigate }: NavProps) {
-  const { locale, t, deckName } = useI18n();
+  const { locale, t, deckName, bgeText } = useI18n();
   const save = usePlayerStore((s) => s.save);
   const setActiveDeck = usePlayerStore((s) => s.setActiveDeck);
+  const markHintSeen = usePlayerStore((s) => s.markHintSeen);
   const savedMatch = useBattleStore((s) => s.savedMatch);
   const initial = useBattleStore((s) => s.setup);
   const startMatch = useBattleStore((s) => s.startMatch);
@@ -89,23 +98,35 @@ export function QuickBattleSetup({ onNavigate }: NavProps) {
     onNavigate('arena');
   };
 
+  const showQuickBattleCoachmark =
+    !save.tutorial.skipped &&
+    save.tutorial.completedStep >= 4 &&
+    !save.tutorial.seenHints.includes('hint_quick_battle');
+
   return (
-    <div className="mx-auto w-full max-w-4xl p-3 sm:p-4">
-      <div className="space-y-3 rounded-xl border border-[#44403C] bg-[#292524] p-4">
+    <div className="safe-frame mx-auto w-full max-w-5xl p-2 tall-landscape:p-4">
+      {showQuickBattleCoachmark && (
+        <div className="mb-2">
+          <TutorialBanner
+            stepLabel={t('tutorial.tipLabel')}
+            message={t('tutorial.coachQuickBattle')}
+            onDismiss={() => markHintSeen('hint_quick_battle')}
+          />
+        </div>
+      )}
+      <div className="adventure-panel space-y-2.5 rounded-2xl border p-3 tall-landscape:space-y-3 tall-landscape:p-4">
         <div className="flex items-center justify-between gap-2">
-          <h1 className="text-xl font-bold text-[#D97706]">{t('battle.setupTitle')}</h1>
-          <button
-            type="button"
-            onClick={() => onNavigate('hub')}
-            className="min-h-[44px] rounded-lg border border-[#57534E] px-3 text-xs"
-          >
-            {t('battle.backToHub')}
-          </button>
+          <h1 className="text-base font-extrabold text-[#FDE68A] tall-landscape:text-xl">
+            {t('battle.setupTitle')}
+          </h1>
+          <span className="text-xs font-bold text-[#D6D3D1]">
+            ⚔ {calculateDeckPower(playerDeck, CARD_CATALOG_BY_ID).total}
+          </span>
         </div>
 
         {savedMatch && (
-          <div className="rounded-lg border border-[#D97706] bg-[#1C1917] p-3 text-xs">
-            <p className="mb-2 font-semibold text-[#FDE68A]">{t('battle.savedMatchBanner')}</p>
+          <div className="rounded-xl border border-[#F59E0B] bg-[#1C1410]/90 p-2.5 text-xs">
+            <p className="mb-1.5 font-semibold text-[#FDE68A]">{t('battle.savedMatchBanner')}</p>
             <div className="flex gap-2">
               <button
                 type="button"
@@ -124,67 +145,69 @@ export function QuickBattleSetup({ onNavigate }: NavProps) {
           </div>
         )}
 
-        <fieldset className="space-y-1">
-          <legend className="text-xs text-[#A8A29E]">{t('battle.yourDeck')}</legend>
-          <div className="flex flex-wrap gap-2">
-            {save.decks.map((d) => {
-              const v = validateDeck(
-                d,
-                save.inventory,
-                save.commanders,
-                CARD_CATALOG_BY_ID,
-                ACTIVE_RELEASE_CONFIG,
-                registry
-              );
-              return (
-                <button
-                  key={d.id}
-                  type="button"
-                  className={chip(playerDeck.id === d.id)}
-                  onClick={() => setSetup({ ...setup, playerDeckId: d.id })}
-                >
-                  {deckName(d)} ({d.cards.length}/10{!v.valid ? ' ⚠' : ''})
-                </button>
-              );
-            })}
-          </div>
-          {!playerValidation.valid && playerValidation.errors[0] && (
-            <p className="text-xs text-[#FCA5A5]">
-              {t('battle.invalidDeckFix', {
-                detail: formatValidationError(playerValidation.errors[0], locale),
-              })}{' '}
-              <button
-                type="button"
-                onClick={() => onNavigate('deckbuilder')}
-                className="underline text-[#D97706]"
-              >
-                {t('nav.deckbuilder')}
-              </button>
-              {t('battle.invalidDeckFixEnd')}
-            </p>
-          )}
-        </fieldset>
-
-        <fieldset className="space-y-1">
-          <legend className="text-xs text-[#A8A29E]">{t('battle.enemyDeck')}</legend>
-          <div className="flex flex-wrap gap-2">
-            {enemyOptions.map(({ deck, tag }) => (
-              <button
-                key={`${tag}_${deck.id}`}
-                type="button"
-                className={chip(enemyDeck.id === deck.id)}
-                onClick={() => setSetup({ ...setup, enemyDeckId: deck.id })}
-              >
-                [{tag}] {deckName(deck)}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-2.5 sm:grid-cols-2">
           <fieldset className="space-y-1">
-            <legend className="text-xs text-[#A8A29E]">{t('battle.aiDifficulty')}</legend>
-            <div className="flex gap-2">
+            <legend className="text-xs font-semibold text-[#D6D3D1]">{t('battle.yourDeck')}</legend>
+            <div className="flex flex-wrap gap-1.5">
+              {save.decks.map((d) => {
+                const v = validateDeck(
+                  d,
+                  save.inventory,
+                  save.commanders,
+                  CARD_CATALOG_BY_ID,
+                  ACTIVE_RELEASE_CONFIG,
+                  registry
+                );
+                return (
+                  <button
+                    key={d.id}
+                    type="button"
+                    className={chip(playerDeck.id === d.id)}
+                    onClick={() => setSetup({ ...setup, playerDeckId: d.id })}
+                  >
+                    {deckName(d)} ({d.cards.length}/10{!v.valid ? ' ⚠' : ''})
+                  </button>
+                );
+              })}
+            </div>
+            {!playerValidation.valid && playerValidation.errors[0] && (
+              <p className="text-xs text-[#FCA5A5]">
+                {t('battle.invalidDeckFix', {
+                  detail: formatValidationError(playerValidation.errors[0], locale),
+                })}{' '}
+                <button
+                  type="button"
+                  onClick={() => onNavigate('deckbuilder')}
+                  className="text-[#F59E0B] underline"
+                >
+                  {t('nav.deckbuilder')}
+                </button>
+                {t('battle.invalidDeckFixEnd')}
+              </p>
+            )}
+          </fieldset>
+
+          <fieldset className="space-y-1">
+            <legend className="text-xs font-semibold text-[#D6D3D1]">{t('battle.enemyDeck')}</legend>
+            <div className="flex flex-wrap gap-1.5">
+              {enemyOptions.map(({ deck, tag }) => (
+                <button
+                  key={`${tag}_${deck.id}`}
+                  type="button"
+                  className={chip(enemyDeck.id === deck.id)}
+                  onClick={() => setSetup({ ...setup, enemyDeckId: deck.id })}
+                >
+                  [{tag}] {deckName(deck)}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          <fieldset className="space-y-1">
+            <legend className="text-xs font-semibold text-[#D6D3D1]">{t('battle.aiDifficulty')}</legend>
+            <div className="flex flex-wrap gap-1.5">
               {DIFFICULTY_IDS.map((diffId) => (
                 <button
                   key={diffId}
@@ -199,8 +222,8 @@ export function QuickBattleSetup({ onNavigate }: NavProps) {
           </fieldset>
 
           <fieldset className="space-y-1">
-            <legend className="text-xs text-[#A8A29E]">{t('battle.modeLabel')}</legend>
-            <div className="flex flex-wrap gap-2">
+            <legend className="text-xs font-semibold text-[#D6D3D1]">{t('battle.modeLabel')}</legend>
+            <div className="flex flex-wrap gap-1.5">
               {MODE_IDS.map((modeId) => (
                 <button
                   key={modeId}
@@ -215,10 +238,37 @@ export function QuickBattleSetup({ onNavigate }: NavProps) {
           </fieldset>
         </div>
 
+        <fieldset className="space-y-1">
+          <legend className="text-xs font-semibold text-[#D6D3D1]">{t('battle.bgeLabel')}</legend>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              className={chip(!setup.bgeId)}
+              onClick={() => setSetup({ ...setup, bgeId: null })}
+            >
+              {t('battle.bgeNone')}
+            </button>
+            {CURATED_BGES.map((bge) => {
+              const txt = bgeText(bge.id, bge.name);
+              return (
+                <button
+                  key={bge.id}
+                  type="button"
+                  title={txt.desc}
+                  className={chip(setup.bgeId === bge.id)}
+                  onClick={() => setSetup({ ...setup, bgeId: bge.id })}
+                >
+                  {txt.name}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+
         <button
           type="button"
           disabled={!playerValidation.valid}
-          className="min-h-[48px] w-full rounded-lg bg-[#D97706] text-base font-bold text-[#1C1917] disabled:bg-[#44403C] disabled:text-[#A8A29E]"
+          className="min-h-[44px] w-full rounded-xl bg-gradient-to-r from-[#D97706] to-[#F59E0B] text-sm font-extrabold text-[#1C1917] disabled:bg-[#44403C] disabled:from-[#44403C] disabled:to-[#44403C] disabled:text-[#A8A29E]"
           onClick={handleStart}
         >
           {t('battle.startMatch')}
@@ -229,25 +279,72 @@ export function QuickBattleSetup({ onNavigate }: NavProps) {
 }
 
 export function BattleArena({ onNavigate }: NavProps) {
-  const { t, cardName } = useI18n();
+  const { t, cardName, bgeText } = useI18n();
   const store = useBattleStore();
+  const compact = useCompactLandscape();
   const showLogDefault = usePlayerStore((s) => s.save.settings.showCombatLog);
   const audioMuted = usePlayerStore((s) => s.save.settings.audioMuted);
+  const tutorial = usePlayerStore((s) => s.save.tutorial);
   const updateSettings = usePlayerStore((s) => s.updateSettings);
-  const { state, phase, popups, currentEvent, log, speed, auto, lastReward } = store;
+  const { state, phase, popups, currentEvent, log, speed, auto, lastReward, lastPvpOutcome } = store;
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [inspect, setInspect] = useState<BattleCardInstance | null>(null);
   const [logOpen, setLogOpen] = useState(showLogDefault);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [dragStartY, setDragStartY] = useState<number | null>(null);
+  const [dragStartX, setDragStartX] = useState<number | null>(null);
   const [confirmSurrender, setConfirmSurrender] = useState(false);
+  const [turnBannerVisible, setTurnBannerVisible] = useState(false);
+
+  const canAct = phase === 'awaiting_player_input';
+
+  useEffect(() => {
+    if (!canAct || auto) {
+      setTurnBannerVisible(false);
+      return;
+    }
+    setTurnBannerVisible(true);
+    const timer = setTimeout(() => setTurnBannerVisible(false), 1200);
+    return () => clearTimeout(timer);
+  }, [canAct, auto, state?.turnNumber]);
 
   if (!state) return <QuickBattleSetup onNavigate={onNavigate} />;
 
   const me = state.sides.player;
   const foe = state.sides.enemy;
-  const canAct = phase === 'awaiting_player_input';
   const selected = me.hand.find((c) => c.instanceId === selectedId) ?? null;
+  const busy = phase === 'playing_events' || phase === 'ai_thinking' || phase === 'skipping';
+  const isTutorialDemo = store.setup.matchType === 'tutorial_demo' && !tutorial.skipped;
+  const guidedDefId =
+    isTutorialDemo && canAct
+      ? me.playedTurns === 0
+        ? 'ib_01'
+        : me.playedTurns === 1
+          ? 'ib_03'
+          : me.playedTurns === 2
+            ? 'sw_02'
+            : null
+      : null;
+  const hasGuidedCard =
+    guidedDefId !== null && me.hand.some((c) => c.definitionId === guidedDefId);
+  const tutorialDemoMessage = !isTutorialDemo
+    ? null
+    : phase === 'match_over'
+      ? t('tutorial.demoOverHint')
+      : me.playedTurns === 0
+        ? t('tutorial.demoTurn1')
+        : me.playedTurns === 1
+          ? t('tutorial.demoTurn2')
+          : me.playedTurns === 2
+            ? t('tutorial.demoTurn3')
+            : t('tutorial.demoFinish');
+
+  const heavyHit =
+    currentEvent?.type === 'DAMAGE_DEALT' &&
+    (currentEvent.finalAmount >= 5 ||
+      currentEvent.targetId === me.commander.instanceId ||
+      currentEvent.targetId === foe.commander.instanceId);
 
   const play = (card: BattleCardInstance): void => {
     const idx = me.hand.findIndex((c) => c.instanceId === card.instanceId);
@@ -257,13 +354,31 @@ export function BattleArena({ onNavigate }: NavProps) {
     store.playCard(idx);
   };
 
-  const field = (c: BattleCardInstance, size: 'field' | 'commander' = 'field') => (
+  const toggleFullscreen = async (): Promise<void> => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else if (document.documentElement.requestFullscreen) {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const field = (
+    c: BattleCardInstance,
+    size: 'field' | 'commander' = 'field',
+    overlapLeft = false
+  ) => (
     <BattleCard
       key={c.instanceId}
       card={c}
+      turnNumber={state.turnNumber}
       size={size}
+      overlapLeft={overlapLeft}
       popups={popups.filter((p) => p.targetId === c.instanceId)}
       attacking={currentEvent?.type === 'ATTACK_DECLARED' && currentEvent.attackerId === c.instanceId}
+      activating={currentEvent?.type === 'CARD_ACTIVATION_STARTED' && currentEvent.instanceId === c.instanceId}
       hit={currentEvent?.type === 'DAMAGE_DEALT' && currentEvent.targetId === c.instanceId}
       onClick={() => {
         setSelectedId(null);
@@ -272,168 +387,424 @@ export function BattleArena({ onNavigate }: NavProps) {
     />
   );
 
-  const row = (cards: BattleCardInstance[], label: string) => (
-    <div className="relative flex min-h-0 flex-1 items-center gap-2 rounded-lg border border-[#44403C]/35 bg-[#292524]/25 px-2.5 py-1.5 md:gap-3 md:px-4 md:py-2">
-      {cards.length === 0 && (
-        <span className="pointer-events-none text-xs uppercase tracking-wider text-[#57534E] md:text-sm">
-          {label}
-        </span>
-      )}
-      {cards.map((c) => field(c))}
-    </div>
-  );
+  const row = (cards: BattleCardInstance[], label: string, isStructureRow: boolean) => {
+    const collapseEmpty = compact && isStructureRow && cards.length === 0;
+    const flexCls = collapseEmpty
+      ? 'h-[20px] shrink-0'
+      : isStructureRow
+        ? 'min-h-0 flex-[0.82]'
+        : 'min-h-0 flex-[1.18]';
+    const fanOverlap = cards.length > 4;
+
+    return (
+      <div
+        className={
+          'relative flex items-center overflow-hidden rounded-lg border border-[#F59E0B]/20 bg-[#1C1410]/45 px-2 py-1 backdrop-blur-[1px] ' +
+          flexCls +
+          (fanOverlap ? ' gap-0' : ' gap-1.5 tall-landscape:gap-2.5')
+        }
+      >
+        {cards.length === 0 && (
+          <span className="pointer-events-none truncate text-[10px] font-semibold uppercase tracking-wider text-[#D6D3D1]/45 tall-landscape:text-xs">
+            {label}
+          </span>
+        )}
+        {cards.map((c, idx) => field(c, 'field', fanOverlap && idx > 0))}
+      </div>
+    );
+  };
 
   const speeds: ReadonlyArray<{ v: PlaybackSpeed; label: string }> = [
     { v: 1, label: '1x' },
     { v: 2, label: '2x' },
     { v: 0, label: '⚡' },
   ];
+  const nextSpeed = (): void => {
+    const idx = speeds.findIndex((s) => s.v === speed);
+    const next = speeds[(idx + 1) % speeds.length] ?? speeds[0]!;
+    store.setSpeed(next.v);
+  };
+  const speedLabel = speeds.find((s) => s.v === speed)?.label ?? '1x';
   const sideLabel = (s: PlayerSide): string => (s === 'player' ? t('common.you') : t('common.enemy'));
-  const busy = phase === 'playing_events' || phase === 'ai_thinking' || phase === 'skipping';
 
   return (
-    <div className="relative flex h-[100dvh] flex-col overflow-hidden bg-[#1C1917] text-[#F5F5F4]">
-      <header className="flex min-h-[44px] shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#44403C] bg-[#292524] px-3 py-1.5 text-xs md:min-h-[52px] md:px-5 md:text-sm">
-        <span className="font-medium text-[#E7E5E4]">
-          {t('battle.turnHeader')}{' '}
-          <strong className="text-[#F5F5F4]">{state.turnNumber}/{state.config.maxTurns}</strong> ·{' '}
-          <strong className={state.activeSide === 'player' ? 'text-[#D97706]' : 'text-[#FCA5A5]'}>
-            {sideLabel(state.activeSide)}
-          </strong>
-          {phase === 'ai_thinking' ? t('battle.thinking') : ''} ·{' '}
-          {t('battle.enemyHandDeck', { hand: foe.hand.length, deck: foe.deck.length })}
-        </span>
-        <span className="flex items-center gap-1.5">
-          {speeds.map((sp) => (
+    <div className="safe-frame relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#1C1410] text-[#F5F5F4]">
+      <BiomeArenaBackdrop faction={foe.commander.faction} />
+
+      {/* Your Turn Banner */}
+      <AnimatePresence>
+        {turnBannerVisible && !isTutorialDemo && (
+          <motion.div
+            initial={{ opacity: 0, y: -14, scale: 0.92 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+            className="pointer-events-none absolute left-1/2 top-2 z-30 -translate-x-1/2 rounded-full border-2 border-[#FDE68A] bg-gradient-to-r from-[#B45309] via-[#D97706] to-[#B45309] px-4 py-1 text-xs font-extrabold tracking-wide text-[#1C1917] shadow-xl tall-landscape:top-14 tall-landscape:text-sm"
+          >
+            ⚔ {t('battle.yourTurnBanner')}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Tall Landscape Header (Tablets & Desktop >= 521px height) */}
+      {!compact && (
+        <header className="relative z-10 flex h-[44px] shrink-0 items-center justify-between gap-2 border-b border-[#7C5832]/80 bg-[#231812]/90 px-4 text-xs backdrop-blur-sm">
+          <span className="truncate font-semibold text-[#F5EBD6]">
+            {t('battle.turnHeader')}{' '}
+            <strong className="text-[#FDE68A]">{state.turnNumber}/{state.config.maxTurns}</strong> ·{' '}
+            <strong className={state.activeSide === 'player' ? 'text-[#4ADE80]' : 'text-[#FCA5A5]'}>
+              {sideLabel(state.activeSide)}
+            </strong>
+            {phase === 'ai_thinking' ? t('battle.thinking') : ''} ·{' '}
+            {t('battle.enemyHandDeck', { hand: foe.hand.length, deck: foe.deck.length })}
+            {state.config.bges.map((b) => {
+              const bt = bgeText(b.id, b.name);
+              return (
+                <span
+                  key={b.id}
+                  title={bt.desc}
+                  className="ml-2 inline-block rounded border border-[#F59E0B]/60 bg-[#D97706]/20 px-1.5 py-0.5 text-[11px] font-bold text-[#FDE68A]"
+                >
+                  {t('battle.bgeActiveBadge', { name: bt.name })}
+                </span>
+              );
+            })}
+          </span>
+          <span className="flex shrink-0 items-center gap-1.5">
+            {speeds.map((sp) => (
+              <button
+                key={sp.v}
+                type="button"
+                onClick={() => store.setSpeed(sp.v)}
+                className={
+                  'min-h-[34px] min-w-[36px] rounded-lg border px-2.5 text-xs font-bold ' +
+                  (speed === sp.v
+                    ? 'border-[#F59E0B] bg-[#D97706] text-[#1C1917]'
+                    : 'border-[#7C5832] bg-[#1C1410]')
+                }
+              >
+                {sp.label}
+              </button>
+            ))}
+            {!isTutorialDemo && (
+              <>
+                <button
+                  type="button"
+                  onClick={store.toggleAuto}
+                  className={
+                    'min-h-[34px] rounded-lg border px-3 text-xs font-bold ' +
+                    (auto ? 'border-[#F59E0B] bg-[#D97706] text-[#1C1917]' : 'border-[#7C5832] bg-[#1C1410]')
+                  }
+                >
+                  {t('battle.auto')}
+                </button>
+                <button
+                  type="button"
+                  onClick={store.skip}
+                  disabled={phase === 'match_over' || phase === 'skipping'}
+                  className="min-h-[34px] rounded-lg border border-[#7C5832] bg-[#1C1410] px-3 text-xs font-bold"
+                >
+                  {t('battle.skip')}
+                </button>
+              </>
+            )}
             <button
-              key={sp.v}
               type="button"
-              onClick={() => store.setSpeed(sp.v)}
+              onClick={() => setLogOpen((o) => !o)}
               className={
-                'min-h-[34px] min-w-[38px] rounded-md border px-2.5 text-xs font-semibold md:min-h-[38px] md:px-3 md:text-sm ' +
-                (speed === sp.v
-                  ? 'border-[#D97706] bg-[#D97706]/15 text-[#D97706]'
-                  : 'border-[#57534E] bg-[#1C1917]')
+                'min-h-[34px] rounded-lg border px-3 text-xs font-bold ' +
+                (logOpen ? 'border-[#F59E0B] bg-[#D97706] text-[#1C1917]' : 'border-[#7C5832] bg-[#1C1410]')
               }
             >
-              {sp.label}
+              {t('battle.log')}
             </button>
-          ))}
-          <button
-            type="button"
-            onClick={store.toggleAuto}
-            className={
-              'min-h-[34px] rounded-md border px-3 text-xs font-semibold md:min-h-[38px] md:px-3.5 md:text-sm ' +
-              (auto
-                ? 'border-[#D97706] bg-[#D97706]/15 text-[#D97706]'
-                : 'border-[#57534E] bg-[#1C1917]')
-            }
-          >
-            {t('battle.auto')}
-          </button>
-          <button
-            type="button"
-            onClick={store.skip}
-            disabled={phase === 'match_over' || phase === 'skipping'}
-            className="min-h-[34px] rounded-md border border-[#57534E] bg-[#1C1917] px-3 text-xs font-semibold md:min-h-[38px] md:px-3.5 md:text-sm"
-          >
-            {t('battle.skip')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setLogOpen((o) => !o)}
-            className={
-              'min-h-[34px] rounded-md border px-3 text-xs font-semibold md:min-h-[38px] md:px-3.5 md:text-sm ' +
-              (logOpen
-                ? 'border-[#D97706] bg-[#D97706]/15 text-[#D97706]'
-                : 'border-[#57534E] bg-[#1C1917]')
-            }
-          >
-            {t('battle.log')}
-          </button>
-          <button
-            type="button"
-            onClick={() => updateSettings({ audioMuted: !audioMuted })}
-            className="min-h-[34px] rounded-md border border-[#57534E] bg-[#1C1917] px-2.5 text-xs font-semibold md:min-h-[38px] md:px-3 md:text-sm"
-            aria-label={audioMuted ? t('battle.unmuteAria') : t('battle.muteAria')}
-            title={audioMuted ? t('battle.unmuteAria') : t('battle.muteAria')}
-          >
-            {audioMuted ? '🔇' : '🔊'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setConfirmSurrender(true)}
-            disabled={phase === 'match_over'}
-            className="min-h-[34px] rounded-md border border-[#7F1D1D] bg-[#450A0A]/40 px-3 text-xs font-semibold text-[#FCA5A5] md:min-h-[38px] md:px-3.5 md:text-sm"
-          >
-            {t('battle.surrender')}
-          </button>
-        </span>
-      </header>
+            <button
+              type="button"
+              onClick={() => updateSettings({ audioMuted: !audioMuted })}
+              className="min-h-[34px] rounded-lg border border-[#7C5832] bg-[#1C1410] px-2.5 text-xs"
+              aria-label={audioMuted ? t('battle.unmuteAria') : t('battle.muteAria')}
+            >
+              {audioMuted ? '🔇' : '🔊'}
+            </button>
+            {!isTutorialDemo && (
+              <button
+                type="button"
+                onClick={() => setConfirmSurrender(true)}
+                disabled={phase === 'match_over'}
+                className="min-h-[34px] rounded-lg border border-[#7F1D1D] bg-[#450A0A]/65 px-3 text-xs font-bold text-[#FCA5A5]"
+              >
+                {t('battle.surrender')}
+              </button>
+            )}
+          </span>
+        </header>
+      )}
 
-      <div className="mx-auto flex min-h-0 w-full max-w-[1440px] flex-1 gap-3 px-3 py-2 md:gap-5 md:px-5 md:py-3">
-        <div className="flex w-[92px] shrink-0 flex-col justify-between gap-3 py-1 sm:w-[116px] md:w-[144px] lg:w-[164px]">
+      {tutorialDemoMessage && (
+        <TutorialBanner
+          stepLabel={t('tutorial.stepCounter', { current: 1, total: 4 })}
+          message={tutorialDemoMessage}
+          onEnded={() => {
+            store.backToSetup();
+            onNavigate('hub');
+          }}
+        />
+      )}
+
+      {/* Main Board Stage (with Board Shake on heavy hits + FX Overlay) */}
+      <motion.div
+        animate={heavyHit ? { x: [0, -5, 5, -3, 0], y: [0, 3, -3, 0] } : { x: 0, y: 0 }}
+        transition={{ duration: 0.24 }}
+        className="relative z-10 mx-auto flex min-h-0 w-full max-w-[1440px] flex-1 gap-2 p-1.5 tall-landscape:gap-4 tall-landscape:p-3"
+      >
+        <BattleFxOverlay event={currentEvent} />
+
+        {/* Left Column: Commanders (+ Compact Control Cluster in compact-landscape) */}
+        <div
+          className={
+            'flex shrink-0 flex-col justify-between gap-1.5 ' +
+            (compact ? 'w-[100px] sm:w-[112px]' : 'w-[128px] lg:w-[156px] gap-3')
+          }
+        >
           <div className="flex min-h-0 flex-1 items-center justify-center">
             {field(foe.commander, 'commander')}
           </div>
+
+          {compact && (
+            <div className="relative flex shrink-0 flex-col gap-1 rounded-xl border border-[#7C5832]/80 bg-[#231812]/90 p-1 text-[10px]">
+              <div className="flex items-center justify-between px-1 font-extrabold">
+                <span className="text-[#FDE68A]">Z{state.turnNumber}</span>
+                <span className={state.activeSide === 'player' ? 'text-[#4ADE80]' : 'text-[#FCA5A5]'}>
+                  {sideLabel(state.activeSide)}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-1">
+                <button
+                  type="button"
+                  onClick={nextSpeed}
+                  className="min-h-[30px] rounded border border-[#7C5832] bg-[#1C1410] font-bold text-[#FDE68A]"
+                >
+                  {speedLabel}
+                </button>
+                <button
+                  type="button"
+                  onClick={store.toggleAuto}
+                  disabled={isTutorialDemo}
+                  className={
+                    'min-h-[30px] rounded border font-bold disabled:opacity-40 ' +
+                    (auto
+                      ? 'border-[#F59E0B] bg-[#D97706] text-[#1C1917]'
+                      : 'border-[#7C5832] bg-[#1C1410] text-[#E7E5E4]')
+                  }
+                >
+                  {t('battle.auto')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLogOpen((o) => !o)}
+                  className="min-h-[30px] rounded border border-[#7C5832] bg-[#1C1410] font-bold text-[#E7E5E4]"
+                >
+                  {t('battle.log')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen((o) => !o)}
+                  className="min-h-[30px] rounded border border-[#F59E0B]/70 bg-[#3A261A] font-extrabold text-[#FDE68A]"
+                >
+                  {t('battle.menuBtn')}
+                </button>
+              </div>
+
+              {menuOpen && (
+                <div className="adventure-panel absolute left-full top-1/2 z-40 ml-2 flex w-40 -translate-y-1/2 flex-col gap-1.5 rounded-xl border p-2 text-xs shadow-2xl">
+                  {state.config.bges.map((b) => (
+                    <div key={b.id} className="rounded bg-[#1C1410] px-2 py-1 text-[10px] text-[#FDE68A]">
+                      {bgeText(b.id, b.name).name}
+                    </div>
+                  ))}
+                  {!isTutorialDemo && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        store.skip();
+                      }}
+                      disabled={phase === 'match_over' || phase === 'skipping'}
+                      className="min-h-[36px] rounded-lg border border-[#7C5832] bg-[#1C1410] font-bold text-[#F5F5F4]"
+                    >
+                      {t('battle.skip')}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => updateSettings({ audioMuted: !audioMuted })}
+                    className="min-h-[36px] rounded-lg border border-[#7C5832] bg-[#1C1410] font-bold text-[#F5F5F4]"
+                  >
+                    {audioMuted ? `🔇 ${t('settings.audioMuted')}` : `🔊 ${t('settings.audioOn')}`}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      void toggleFullscreen();
+                    }}
+                    className="min-h-[36px] rounded-lg border border-[#7C5832] bg-[#1C1410] font-bold text-[#FDE68A]"
+                  >
+                    ⛶ {t('shell.enterFullscreen')}
+                  </button>
+                  {!isTutorialDemo && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setConfirmSurrender(true);
+                      }}
+                      disabled={phase === 'match_over'}
+                      className="min-h-[36px] rounded-lg border border-[#7F1D1D] bg-[#450A0A]/80 font-bold text-[#FCA5A5]"
+                    >
+                      {t('battle.surrender')}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="flex min-h-0 flex-1 items-center justify-center">
             {field(me.commander, 'commander')}
           </div>
         </div>
-        <div className="no-scrollbar flex min-w-0 flex-1 flex-col gap-1.5 overflow-x-auto md:gap-2">
-          {row(foe.structures, t('battle.enemyStructures'))}
-          {row(foe.assaults, t('battle.enemyFront'))}
-          <div className="my-0.5 h-px shrink-0 bg-gradient-to-r from-[#D97706]/40 via-[#57534E] to-transparent" />
-          {row(me.assaults, t('battle.yourFront'))}
-          {row(me.structures, t('battle.yourStructures'))}
-        </div>
-      </div>
 
-      <div className="relative flex h-[104px] shrink-0 items-center justify-center gap-3 border-t border-[#44403C] bg-[#292524]/70 px-3 py-2 sm:h-[124px] md:h-[146px] md:gap-4 lg:h-[164px]">
-        {me.hand.map((c) => (
-          <div
-            key={c.instanceId}
-            className="h-full touch-none"
-            onPointerDown={(e) => {
-              if (canAct) setDragStartY(e.clientY);
-            }}
-            onPointerUp={(e) => {
-              if (canAct && dragStartY !== null && dragStartY - e.clientY > 48) {
-                play(c);
+        {/* Center Column: 4 Battlefield Rows (no horizontal scrolling) */}
+        <div className="flex min-w-0 flex-1 flex-col gap-1 tall-landscape:gap-2">
+          {row(foe.structures, t('battle.enemyStructures'), true)}
+          {row(foe.assaults, t('battle.enemyFront'), false)}
+          <div className="my-0.5 h-px shrink-0 bg-gradient-to-r from-[#F59E0B]/55 via-[#7C5832]/50 to-transparent" />
+          {row(me.assaults, t('battle.yourFront'), false)}
+          {row(me.structures, t('battle.yourStructures'), true)}
+        </div>
+
+        {/* Right Thumb Zone (compact-landscape <= 520px height): 3 Hand Cards Stacked Vertically */}
+        {compact && (
+          <div className="flex w-[114px] shrink-0 flex-col justify-between gap-1 rounded-xl border border-[#7C5832]/70 bg-[#231812]/80 p-1.5 sm:w-[128px]">
+            <div
+              className={
+                'shrink-0 rounded-md px-1.5 py-0.5 text-center text-[10px] font-extrabold ' +
+                (canAct
+                  ? 'bg-[#D97706] text-[#1C1917]'
+                  : 'bg-[#1C1410] text-[#D6D3D1]')
               }
-              setDragStartY(null);
-            }}
-            onPointerCancel={() => setDragStartY(null)}
-          >
-            <BattleCard
-              card={c}
-              size="hand"
-              selected={selectedId === c.instanceId}
-              dimmed={!canAct}
-              onClick={() => {
-                if (!canAct) return;
-                setInspect(null);
-                if (selectedId === c.instanceId) play(c);
-                else setSelectedId(c.instanceId);
-              }}
-            />
+            >
+              {canAct
+                ? t('battle.yourTurnShort')
+                : busy
+                  ? t('battle.playingEvents')
+                  : t('battle.enemyTurnShort')}
+            </div>
+
+            <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-1">
+              {me.hand.map((c) => {
+                const guidedCard = isTutorialDemo && hasGuidedCard && c.definitionId === guidedDefId;
+                const lockedInTutorial = isTutorialDemo && hasGuidedCard && !guidedCard;
+                return (
+                  <div
+                    key={c.instanceId}
+                    className={
+                      'flex min-h-0 w-full flex-1 touch-none items-center justify-center rounded-xl ' +
+                      (guidedCard ? 'ring-2 ring-[#FDE047] animate-pulse' : '')
+                    }
+                    onPointerDown={(e) => {
+                      if (canAct && !lockedInTutorial) setDragStartX(e.clientX);
+                    }}
+                    onPointerUp={(e) => {
+                      if (canAct && !lockedInTutorial && dragStartX !== null && dragStartX - e.clientX > 44) {
+                        play(c);
+                      }
+                      setDragStartX(null);
+                    }}
+                    onPointerCancel={() => setDragStartX(null)}
+                  >
+                    <BattleCard
+                      card={c}
+                      turnNumber={state.turnNumber}
+                      size="hand"
+                      selected={selectedId === c.instanceId}
+                      dimmed={!canAct || lockedInTutorial}
+                      onClick={() => {
+                        if (!canAct || lockedInTutorial) return;
+                        setInspect(null);
+                        if (selectedId === c.instanceId) play(c);
+                        else setSelectedId(c.instanceId);
+                      }}
+                    />
+                  </div>
+                );
+              })}
+              {me.hand.length === 0 && (
+                <span className="text-center text-[10px] text-[#A8A29E]">{t('battle.emptyHand')}</span>
+              )}
+            </div>
           </div>
-        ))}
-        {me.hand.length === 0 && (
-          <span className="self-center text-sm text-[#A8A29E]">{t('battle.emptyHand')}</span>
         )}
-        {busy && (
-          <span className="absolute right-4 top-2 text-xs text-[#A8A29E] md:text-sm">
-            {t('battle.playingEvents')}
-          </span>
-        )}
-      </div>
+      </motion.div>
+
+      {/* Bottom Hand Tray (tall-landscape: Tablets & Desktop >= 521px height) */}
+      {!compact && (
+        <div className="relative z-10 flex h-[126px] shrink-0 items-center justify-center gap-3 border-t border-[#7C5832]/80 bg-[#231812]/85 px-4 py-2 backdrop-blur-sm lg:h-[144px] lg:gap-4">
+          {me.hand.map((c) => {
+            const guidedCard = isTutorialDemo && hasGuidedCard && c.definitionId === guidedDefId;
+            const lockedInTutorial = isTutorialDemo && hasGuidedCard && !guidedCard;
+            return (
+              <div
+                key={c.instanceId}
+                className={
+                  'h-full touch-none rounded-xl ' +
+                  (guidedCard ? 'ring-2 ring-[#FDE047] animate-pulse' : '')
+                }
+                onPointerDown={(e) => {
+                  if (canAct && !lockedInTutorial) setDragStartY(e.clientY);
+                }}
+                onPointerUp={(e) => {
+                  if (canAct && !lockedInTutorial && dragStartY !== null && dragStartY - e.clientY > 48) {
+                    play(c);
+                  }
+                  setDragStartY(null);
+                }}
+                onPointerCancel={() => setDragStartY(null)}
+              >
+                <BattleCard
+                  card={c}
+                  turnNumber={state.turnNumber}
+                  size="hand"
+                  selected={selectedId === c.instanceId}
+                  dimmed={!canAct || lockedInTutorial}
+                  onClick={() => {
+                    if (!canAct || lockedInTutorial) return;
+                    setInspect(null);
+                    if (selectedId === c.instanceId) play(c);
+                    else setSelectedId(c.instanceId);
+                  }}
+                />
+              </div>
+            );
+          })}
+          {me.hand.length === 0 && (
+            <span className="self-center text-sm text-[#A8A29E]">{t('battle.emptyHand')}</span>
+          )}
+          {busy && (
+            <span className="absolute right-4 top-2 text-xs text-[#FDE68A]">
+              {t('battle.playingEvents')}
+            </span>
+          )}
+        </div>
+      )}
 
       <CombatLogDrawer open={logOpen} lines={log} onClose={() => setLogOpen(false)} />
 
       {(selected ?? inspect) && (
         <CardDetailModal
           card={(selected ?? inspect) as BattleCardInstance}
+          turnNumber={state.turnNumber}
           canPlay={selected !== null && canAct}
           onPlay={() => selected && play(selected)}
           onClose={() => {
@@ -445,9 +816,9 @@ export function BattleArena({ onNavigate }: NavProps) {
 
       {/* Surrender Confirmation + Anti-Insta-Surrender Warning */}
       {confirmSurrender && phase !== 'match_over' && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-sm space-y-3 rounded-xl border border-[#7F1D1D] bg-[#292524] p-4 text-center text-sm">
-            <h3 className="text-base font-bold text-[#FCA5A5]">
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/75 p-3">
+          <div className="adventure-panel max-h-[92dvh] w-full max-w-sm space-y-3 overflow-y-auto rounded-2xl border-2 border-[#7F1D1D] p-4 text-center text-sm">
+            <h3 className="text-base font-extrabold text-[#FCA5A5]">
               {t('battle.surrenderConfirmTitle')}
             </h3>
             <p className="text-xs text-[#D6D3D1]">
@@ -459,7 +830,7 @@ export function BattleArena({ onNavigate }: NavProps) {
               <button
                 type="button"
                 onClick={() => setConfirmSurrender(false)}
-                className="min-h-[44px] flex-1 rounded-lg border border-[#57534E]"
+                className="min-h-[40px] flex-1 rounded-xl border border-[#7C5832] bg-[#1C1410]"
               >
                 {t('battle.keepPlaying')}
               </button>
@@ -469,7 +840,7 @@ export function BattleArena({ onNavigate }: NavProps) {
                   setConfirmSurrender(false);
                   store.surrender();
                 }}
-                className="min-h-[44px] flex-1 rounded-lg bg-[#991B1B] font-bold text-[#FEE2E2]"
+                className="min-h-[40px] flex-1 rounded-xl bg-[#991B1B] font-bold text-[#FEE2E2]"
               >
                 {t('battle.surrender')}
               </button>
@@ -478,150 +849,208 @@ export function BattleArena({ onNavigate }: NavProps) {
         </div>
       )}
 
-      {/* Match Result Modal */}
+      {/* Match Result Modal (2-column compact landscape friendly) */}
       {phase === 'match_over' && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-md space-y-3 rounded-xl border border-[#D97706] bg-[#292524] p-5 text-center">
-            <h2 className="text-3xl font-bold text-[#D97706]">
-              {state.winner === 'player'
-                ? t('battle.resultWin')
-                : state.winner === 'enemy'
-                  ? t('battle.resultLoss')
-                  : t('battle.resultDraw')}
-            </h2>
-            <p className="text-xs text-[#A8A29E]">
-              {t('battle.resultMeta', {
-                reason:
-                  state.endReason === 'surrender'
-                    ? t('battle.endSurrender')
-                    : state.endReason === 'stalemate_limit'
-                      ? t('battle.endStalemate')
-                      : t('battle.endCommander'),
-                turn: state.turnNumber,
-                playedTurns: me.playedTurns,
-              })}
-            </p>
-            <p className="text-xs text-[#D6D3D1]">
-              {t('battle.remainingHp', {
-                playerHp: Math.max(0, me.commander.currentHp),
-                enemyHp: Math.max(0, foe.commander.currentHp),
-              })}
-            </p>
-            {lastReward && (
-              <div className="space-y-1 rounded-lg border border-[#44403C] bg-[#1C1917] px-3 py-2 text-sm">
-                {lastReward.isFirstClear && (
-                  <p className="text-xs font-extrabold uppercase tracking-wide text-[#4ADE80]">
-                    {t('battle.campaignFirstClear')}
-                  </p>
-                )}
-                {lastReward.gold === 0 && lastReward.sp === 0 ? (
-                  <span className="text-xs text-[#FCA5A5]">
-                    {t('battle.zeroRewardEarlySurrender')}
-                  </span>
-                ) : (
-                  <span className="font-bold text-[#FDE68A]">
-                    {t('battle.rewardLine', { gold: lastReward.gold, sp: lastReward.sp })}
-                  </span>
-                )}
-                {lastReward.cardDropId && (
-                  <p className="text-xs text-[#86EFAC]">
-                    {t('battle.cardDrop', {
-                      name: cardName(
-                        lastReward.cardDropId,
-                        CARD_CATALOG_BY_ID[lastReward.cardDropId]?.name ?? lastReward.cardDropId
-                      ),
-                    })}
-                    {lastReward.cardDropAutoSalvagedSp !== null
-                      ? t('battle.autoSalvageSuffix', { sp: lastReward.cardDropAutoSalvagedSp })
-                      : t('battle.singleL1Suffix')}
-                  </p>
-                )}
-                {lastReward.unlockedCommanderId && (
-                  <p className="text-xs font-bold text-[#FBBF24]">
-                    {t('battle.commanderUnlocked', {
-                      name: cardName(
-                        lastReward.unlockedCommanderId,
-                        CARD_CATALOG_BY_ID[lastReward.unlockedCommanderId]?.name ??
-                          lastReward.unlockedCommanderId
-                      ),
-                    })}
-                  </p>
-                )}
-                {lastReward.commanderDuplicateSp > 0 && (
-                  <p className="text-xs text-[#DDD6FE]">
-                    {t('battle.commanderDuplicateRefund', {
-                      sp: lastReward.commanderDuplicateSp,
-                    })}
-                  </p>
-                )}
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-3">
+          <div className="adventure-panel max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-2xl border-2 border-[#F59E0B] p-4 text-center">
+            <div className="grid gap-3 sm:grid-cols-2 sm:items-center">
+              <div className="space-y-1.5">
+                <h2 className="text-2xl font-extrabold text-[#FDE68A] tall-landscape:text-3xl">
+                  {state.winner === 'player'
+                    ? `🏆 ${t('battle.resultWin')}`
+                    : state.winner === 'enemy'
+                      ? t('battle.resultLoss')
+                      : t('battle.resultDraw')}
+                </h2>
+                <p className="text-xs text-[#D6D3D1]">
+                  {t('battle.resultMeta', {
+                    reason:
+                      state.endReason === 'surrender'
+                        ? t('battle.endSurrender')
+                        : state.endReason === 'stalemate_limit'
+                          ? t('battle.endStalemate')
+                          : t('battle.endCommander'),
+                    turn: state.turnNumber,
+                    playedTurns: me.playedTurns,
+                  })}
+                </p>
+                <p className="text-xs text-[#F5EBD6]">
+                  {t('battle.remainingHp', {
+                    playerHp: Math.max(0, me.commander.currentHp),
+                    enemyHp: Math.max(0, foe.commander.currentHp),
+                  })}
+                </p>
               </div>
-            )}
-            <div className="flex flex-wrap gap-2">
-              {store.setup.matchType === 'campaign' &&
-                store.setup.missionId &&
-                state.winner === 'player' &&
-                (() => {
-                  const nextMission = getNextCampaignMission(
-                    store.setup.missionId,
-                    ACTIVE_RELEASE_CONFIG
-                  );
-                  if (!nextMission) return null;
-                  return (
-                    <button
-                      type="button"
-                      className="min-h-[44px] flex-1 rounded-lg bg-[#D97706] px-3 text-xs font-bold text-[#1C1917]"
-                      onClick={() =>
-                        store.startMatch(
-                          {
-                            playerDeckId: store.playerDeck.id,
-                            enemyDeckId: nextMission.enemyDeck.id,
-                            difficulty: nextMission.difficulty,
-                            mode: nextMission.mode,
-                            matchType: 'campaign',
-                            missionId: nextMission.id,
-                          },
-                          store.playerDeck,
-                          nextMission.enemyDeck
-                        )
-                      }
-                    >
-                      {t('battle.nextMission')}
-                    </button>
-                  );
-                })()}
-              <button
-                type="button"
-                className="min-h-[44px] flex-1 rounded-lg bg-[#D97706] px-3 text-xs font-bold text-[#1C1917]"
-                onClick={() => store.startMatch(store.setup, store.playerDeck, store.enemyDeck)}
-              >
-                {t('battle.rematch')}
-              </button>
-              <button
-                type="button"
-                className="min-h-[44px] flex-1 rounded-lg border border-[#57534E] px-3 text-xs"
-                onClick={() => {
-                  store.backToSetup();
-                  onNavigate('deckbuilder');
-                }}
-              >
-                {t('battle.editDeck')}
-              </button>
-              <button
-                type="button"
-                className="min-h-[44px] flex-1 rounded-lg border border-[#57534E] px-3 text-xs"
-                onClick={() => {
-                  store.backToSetup();
-                  onNavigate(store.setup.matchType === 'campaign' ? 'campaign' : 'hub');
-                }}
-              >
-                {store.setup.matchType === 'campaign'
-                  ? t('battle.toCampaign')
-                  : t('battle.backToHub')}
-              </button>
+
+              {lastReward && (
+                <div className="space-y-1 rounded-xl border border-[#7C5832] bg-[#1C1410]/90 px-3 py-2 text-xs">
+                  {lastReward.isFirstClear && (
+                    <p className="font-extrabold uppercase tracking-wide text-[#4ADE80]">
+                      {t('battle.campaignFirstClear')}
+                    </p>
+                  )}
+                  {lastReward.gold === 0 && lastReward.sp === 0 ? (
+                    <span className="text-[#FCA5A5]">{t('battle.zeroRewardEarlySurrender')}</span>
+                  ) : (
+                    <span className="text-sm font-extrabold text-[#FDE68A]">
+                      {t('battle.rewardLine', { gold: lastReward.gold, sp: lastReward.sp })}
+                    </span>
+                  )}
+                  {lastReward.cardDropId && (
+                    <p className="text-[#86EFAC]">
+                      {t('battle.cardDrop', {
+                        name: cardName(
+                          lastReward.cardDropId,
+                          CARD_CATALOG_BY_ID[lastReward.cardDropId]?.name ?? lastReward.cardDropId
+                        ),
+                      })}
+                      {lastReward.cardDropAutoSalvagedSp !== null
+                        ? t('battle.autoSalvageSuffix', { sp: lastReward.cardDropAutoSalvagedSp })
+                        : t('battle.singleL1Suffix')}
+                    </p>
+                  )}
+                  {lastReward.unlockedCommanderId && (
+                    <p className="font-bold text-[#FBBF24]">
+                      {t('battle.commanderUnlocked', {
+                        name: cardName(
+                          lastReward.unlockedCommanderId,
+                          CARD_CATALOG_BY_ID[lastReward.unlockedCommanderId]?.name ??
+                            lastReward.unlockedCommanderId
+                        ),
+                      })}
+                    </p>
+                  )}
+                  {lastReward.commanderDuplicateSp > 0 && (
+                    <p className="text-[#DDD6FE]">
+                      {t('battle.commanderDuplicateRefund', {
+                        sp: lastReward.commanderDuplicateSp,
+                      })}
+                    </p>
+                  )}
+                  {lastPvpOutcome && (
+                    <div className="space-y-0.5 border-t border-[#44403C] pt-1">
+                      <p className="font-bold text-[#FDE68A]">
+                        {t('battle.pvpEloLine', {
+                          rating: lastPvpOutcome.newRating,
+                          delta:
+                            lastPvpOutcome.eloDelta >= 0
+                              ? `+${lastPvpOutcome.eloDelta}`
+                              : String(lastPvpOutcome.eloDelta),
+                          league: t(`league.${getLeagueForRating(lastPvpOutcome.newRating)}`),
+                        })}
+                      </p>
+                      {lastPvpOutcome.dailyBonus && (
+                        <p className="text-[#86EFAC]">{t('battle.pvpDailyBonus')}</p>
+                      )}
+                      {lastPvpOutcome.verified && (
+                        <p className="text-[#86EFAC]">{t('battle.pvpReplayVerified')}</p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="mt-3 flex flex-wrap gap-2">
+              {store.setup.matchType === 'tutorial_demo' ? (
+                state.winner === 'player' ? (
+                  <button
+                    type="button"
+                    className="min-h-[42px] flex-1 rounded-xl bg-gradient-to-r from-[#D97706] to-[#F59E0B] px-4 text-sm font-extrabold text-[#1C1917]"
+                    onClick={() => {
+                      store.backToSetup();
+                      onNavigate('hub');
+                    }}
+                  >
+                    {t('tutorial.demoContinueHub')}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="min-h-[42px] flex-1 rounded-xl bg-[#D97706] px-4 text-sm font-extrabold text-[#1C1917]"
+                    onClick={() => store.startTutorialDemoMatch()}
+                  >
+                    {t('tutorial.demoRetry')}
+                  </button>
+                )
+              ) : (
+                <>
+                  {store.setup.matchType === 'campaign' &&
+                    store.setup.missionId &&
+                    state.winner === 'player' &&
+                    (() => {
+                      const nextMission = getNextCampaignMission(
+                        store.setup.missionId,
+                        ACTIVE_RELEASE_CONFIG
+                      );
+                      if (!nextMission) return null;
+                      return (
+                        <button
+                          type="button"
+                          className="min-h-[40px] flex-1 rounded-xl bg-[#D97706] px-3 text-xs font-extrabold text-[#1C1917]"
+                          onClick={() =>
+                            store.startMatch(
+                              {
+                                playerDeckId: store.playerDeck.id,
+                                enemyDeckId: nextMission.enemyDeck.id,
+                                difficulty: nextMission.difficulty,
+                                mode: nextMission.mode,
+                                matchType: 'campaign',
+                                missionId: nextMission.id,
+                              },
+                              store.playerDeck,
+                              nextMission.enemyDeck
+                            )
+                          }
+                        >
+                          {t('battle.nextMission')}
+                        </button>
+                      );
+                    })()}
+                  <button
+                    type="button"
+                    className="min-h-[40px] flex-1 rounded-xl bg-[#D97706] px-3 text-xs font-extrabold text-[#1C1917]"
+                    onClick={() => store.startMatch(store.setup, store.playerDeck, store.enemyDeck)}
+                  >
+                    {t('battle.rematch')}
+                  </button>
+                  <button
+                    type="button"
+                    className="min-h-[40px] flex-1 rounded-xl border border-[#7C5832] bg-[#1C1410] px-3 text-xs font-semibold"
+                    onClick={() => {
+                      store.backToSetup();
+                      onNavigate('deckbuilder');
+                    }}
+                  >
+                    {t('battle.editDeck')}
+                  </button>
+                  <button
+                    type="button"
+                    className="min-h-[40px] flex-1 rounded-xl border border-[#7C5832] bg-[#1C1410] px-3 text-xs font-semibold"
+                    onClick={() => {
+                      store.backToSetup();
+                      onNavigate(
+                        store.setup.matchType === 'campaign'
+                          ? 'campaign'
+                          : store.setup.matchType === 'pvp'
+                            ? 'pvp_arena'
+                            : 'hub'
+                      );
+                    }}
+                  >
+                    {store.setup.matchType === 'campaign'
+                      ? t('battle.toCampaign')
+                      : store.setup.matchType === 'pvp'
+                        ? t('battle.toArena')
+                        : t('battle.backToHub')}
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>
       )}
+      <SkillIntroModal />
       <RotateOverlay />
     </div>
   );

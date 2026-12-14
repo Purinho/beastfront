@@ -2,12 +2,22 @@ import { describe, expect, it } from 'vitest';
 import {
   ALL_CAMPAIGN_MISSIONS,
   CAMPAIGN_CHAPTERS,
+  getCampaignConfigStopIndex,
   getCampaignMissionById,
+  getNextCampaignMission,
+  getUnseenMissionSkills,
+  isMissionAllowedByConfig,
+  isMissionBlockedByConfig,
   isMissionUnlocked,
 } from '@/data/campaign';
 import { CARD_CATALOG_BY_ID } from '@/data/cards';
 import { COMMANDER_DUPLICATE_COMPENSATION_SP } from '@/data/economy';
-import { WAVE1_RELEASE_CONFIG } from '@/data/releaseConfig';
+import {
+  WAVE1_RELEASE_CONFIG,
+  WAVE3_RELEASE_CONFIG,
+  WAVE3_SKILLS,
+} from '@/data/releaseConfig';
+import { TUTORIAL_DEMO_SKILLS } from '@/data/tutorial';
 import { resolveCardStats } from '@/engine/cardStats';
 import {
   applyCampaignMissionResult,
@@ -60,6 +70,55 @@ describe('campaign (Phase 6B)', () => {
     expect(isMissionUnlocked('c1_m2', [], WAVE1_RELEASE_CONFIG)).toBe(false);
     expect(isMissionUnlocked('c1_m2', ['c1_m1'], WAVE1_RELEASE_CONFIG)).toBe(true);
     expect(isMissionUnlocked('c4_m1', ['c3_m4'], WAVE1_RELEASE_CONFIG)).toBe(false); // Wave 2 locked in Wave 1
+  });
+
+  it('stops campaign progression immediately when any mission card or drop uses a locked skill', () => {
+    const withoutCounterSkills = new Set(WAVE3_RELEASE_CONFIG.enabledSkills);
+    withoutCounterSkills.delete('Counter');
+    const customConfig = { ...WAVE3_RELEASE_CONFIG, enabledSkills: withoutCounterSkills };
+
+    expect(getCampaignConfigStopIndex(customConfig)).toBe(2); // Stops right before c1_m3
+    expect(isMissionBlockedByConfig('c1_m1', customConfig)).toBe(false);
+    expect(isMissionBlockedByConfig('c1_m2', customConfig)).toBe(false);
+    expect(isMissionBlockedByConfig('c1_m3', customConfig)).toBe(true);
+    expect(isMissionBlockedByConfig('c1_m4', customConfig)).toBe(true);
+    expect(isMissionUnlocked('c1_m3', ['c1_m1', 'c1_m2'], customConfig)).toBe(false);
+    expect(getNextCampaignMission('c1_m2', customConfig)).toBeNull();
+
+    const withoutRazeSkills = new Set(WAVE3_RELEASE_CONFIG.enabledSkills);
+    withoutRazeSkills.delete('Raze');
+    const noRazeConfig = { ...WAVE3_RELEASE_CONFIG, enabledSkills: withoutRazeSkills };
+    // c1_m1 rewards ib_02 (Raze), so config stops at 0
+    expect(isMissionAllowedByConfig(getCampaignMissionById('c1_m1')!, noRazeConfig)).toBe(false);
+    expect(getCampaignConfigStopIndex(noRazeConfig)).toBe(0);
+  });
+
+  it('paces Wave-1 and Wave-3 skills smoothly across chapters and covers all 38 skills', () => {
+    const seen = new Set<string>(TUTORIAL_DEMO_SKILLS);
+    const introducedByMission: Record<string, string[]> = {};
+
+    for (const m of ALL_CAMPAIGN_MISSIONS) {
+      const unseen = getUnseenMissionSkills(m, [...seen], WAVE3_RELEASE_CONFIG);
+      introducedByMission[m.id] = unseen;
+      unseen.forEach((s) => seen.add(s));
+    }
+
+    expect(introducedByMission.c1_m1).toEqual([]);
+    expect(introducedByMission.c1_m2).toEqual(['Raze']);
+    expect(introducedByMission.c1_m3).toEqual(['Counter']);
+    expect(introducedByMission.c1_m4).toEqual(['Pierce']);
+    expect(introducedByMission.c2_m1).toContain('Inspire');
+    expect(introducedByMission.c3_m1).toEqual(expect.arrayContaining(['Poison', 'Feast']));
+
+    // K6 distributes the 15 Wave-3 skills evenly (max 4 per mission)
+    expect(introducedByMission.c6_m1!.length).toBeLessThanOrEqual(4);
+    expect(introducedByMission.c6_m2!.length).toBeLessThanOrEqual(4);
+    expect(introducedByMission.c6_m3!.length).toBeLessThanOrEqual(4);
+    expect(introducedByMission.c6_m4!.length).toBeLessThanOrEqual(4);
+
+    for (const skill of WAVE3_SKILLS) {
+      expect(seen.has(skill), `Skill ${skill} not covered by tutorial + campaign`).toBe(true);
+    }
   });
 
   it('grants first-clear drop once, repeat rewards afterward, and handles commander duplicate SP', () => {

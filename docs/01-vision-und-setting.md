@@ -70,3 +70,5 @@ Alle ursprünglichen Fragen `F1.1` bis `F1.6` sind verbindlich geklärt (siehe T
 | F1.4 | Projektziel | **Öffentliches Web-Spiel mit PvP** | 2026-12-09 |
 | F1.5 | MVP-Scope | **Quick Battle + Deckbuilder** im MVP (`localStorage`, danach PvE-Kampagne & Online-PvP) | 2026-12-09 |
 | F1.6 | Ziel-Match-Dauer | **Schnelle Matches (ca. 2–5 Minuten)** mit 10-Karten-Decks | 2026-12-09 |
+| F1.7 | Zielgruppe & Abenteuer-Ausrichtung | **10-jährige Kinder** im lebendigen Fantasy-Abenteuer-Stil, mit interaktivem Story-Prolog, Progressive Unlock & 66+4-Weltkarten-Kampagne (siehe [docs/13](./13-kinder-ux-tutorial-und-redesign.md) & [docs/14](./14-kampagne-weltkarte-und-pruefungsturm.md)) | 2026-12-11 |
+| F1.8 | Live-Multiplayer-Ausbau | **1vs1 Live-PvP** (Freundes-Duell per Raumcode + Online-Matchmaking mit Bot-Fallback) zusätzlich zur Asynchronen Arena (siehe [docs/15](./15-live-pvp-und-multiplayer.md)) | 2026-12-11 |

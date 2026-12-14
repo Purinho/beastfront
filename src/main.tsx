@@ -8,6 +8,18 @@ if (!rootEl) {
   throw new Error('Root element #root not found');
 }
 
+if (
+  typeof window !== 'undefined' &&
+  'serviceWorker' in navigator &&
+  (window.location.protocol === 'https:' || window.location.hostname === 'localhost')
+) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('/sw.js').catch(() => {
+      /* ignore service worker registration errors */
+    });
+  });
+}
+
 createRoot(rootEl).render(
   <StrictMode>
     <App />

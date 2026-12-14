@@ -14,6 +14,7 @@ export function SettingsModal({ open, onClose }: Props) {
   const { locale, setLocale, t } = useI18n();
   const save = usePlayerStore((s) => s.save);
   const updateSettings = usePlayerStore((s) => s.updateSettings);
+  const endTutorial = usePlayerStore((s) => s.endTutorial);
   const exportSaveJson = usePlayerStore((s) => s.exportSaveJson);
   const importSaveJson = usePlayerStore((s) => s.importSaveJson);
   const resetSave = usePlayerStore((s) => s.resetSave);
@@ -173,6 +174,31 @@ export function SettingsModal({ open, onClose }: Props) {
               </button>
             </div>
           </div>
+
+          <label className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border border-[#7C5832]/70 bg-[#1C1917]/60 px-3 text-xs text-[#F5EBD6]">
+            <input
+              type="checkbox"
+              checked={save.settings.unlockAllModesForTesting}
+              onChange={(event) =>
+                updateSettings({ unlockAllModesForTesting: event.target.checked })
+              }
+              className="h-4 w-4 accent-[#D97706]"
+            />
+            {t('settings.unlockAllModesForTesting')}
+          </label>
+
+          {!save.tutorial.skipped && (
+            <button
+              type="button"
+              onClick={() => {
+                endTutorial();
+                onClose();
+              }}
+              className="min-h-[44px] w-full rounded-lg border border-[#F59E0B]/70 bg-[#1C1410] px-3 text-xs font-bold text-[#FDE68A]"
+            >
+              {t('tutorial.endBtn')}
+            </button>
+          )}
         </div>
 
         <div className="space-y-2 border-t border-[#44403C] pt-3">

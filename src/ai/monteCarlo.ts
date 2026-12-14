@@ -1,5 +1,5 @@
 import { cloneBattleState, getLegalActions, playTurn } from '@/engine/battleEngine';
-import { nextFloat, nextInt, pickRandom, shuffleInPlace, createSeed } from '@/engine/rng';
+import { createSeed, deriveAiSeed, nextFloat, nextInt, pickRandom, shuffleInPlace } from '@/engine/rng';
 import { opponent } from '@/engine/stats';
 import type {
   AiDifficulty,
@@ -139,6 +139,7 @@ export interface SkipParams {
   skipMaxRolloutsPerTurn: number;
   fixedEnemyRollouts: number | null;
   seed: number;
+  matchSeed?: number;
 }
 
 /** Plays the match to its end with the AI on both sides. */
@@ -155,11 +156,15 @@ export function skipMatch(
     const side = s.activeSide;
     const diff = side === 'player' ? params.playerDifficulty : params.enemyDifficulty;
     const fixed = side === 'enemy' ? params.fixedEnemyRollouts : null;
+    const turnSeed =
+      fixed !== null && params.matchSeed !== undefined
+        ? deriveAiSeed(params.matchSeed, s.turnNumber)
+        : params.seed + s.turnNumber;
     const result = chooseMove(s, side, deps, {
       timeBudgetMs: fixed !== null ? Number.POSITIVE_INFINITY : params.skipBudgetMsPerTurn,
       maxRollouts: fixed ?? params.skipMaxRolloutsPerTurn,
-      seed: params.seed + s.turnNumber,
-      epsilon: DIFFICULTY_PROFILES[diff].epsilon,
+      seed: turnSeed,
+      epsilon: fixed !== null ? 0 : DIFFICULTY_PROFILES[diff].epsilon,
     });
     actions.push(result.action);
     s = playTurn(s, result.action, deps.registry, deps.catalogById).nextState;
