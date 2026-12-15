@@ -9,10 +9,15 @@ Dieses Dokument verfolgt den Erzeugungs- und Qualitäts-Status aller **76 Karten
 | Status | Bedeutung |
 | --- | --- |
 | `hd-unreviewed` | Vorhandenes Einzelbild (`864×1152 px`), noch nicht final im UI/Review geprüft |
-| `grid-draft` | Aus 2×2-Kontaktbogen zugeschnittene Vorab-Version (~`400–550 px`), spart Tokenkosten beim Komplettieren; voll einsatzfähig auf Handy/Tablet |
+| `grid-draft` | Aus `2×2`- (`~400–550 px`) oder `3×3`-Kontaktbögen (`~270–320 px` Breite) zugeschnittene Vorab-Version; spart Tokenkosten beim Komplettieren und ist auf Handy/Tablet voll einsatzfähig |
 | `rework-hd` | Vom Nutzer nach Sichtung für hochauflösende Einzel-Nachlieferung (`864×1152 px`) vorgemerkt |
 | `hd-approved` | Final abgenommenes HD-Artwork |
 | `missing` | Noch kein Bild vorhanden |
+
+**Zuschneide-Aufruf (Beispiel `3×3`-Sheet, leere Slots mit `""` oder `"-"` überspringen):**
+```powershell
+powershell -File scripts/split-artwork-grid.ps1 -InputPath sheet.png -Cols 3 -Rows 3 -Ids @("vf_06","vf_09","vf_11","vf_13","hh_01","hh_02","hh_03","hh_04","")
+```
 
 ## Aktuelle Bilanz
 

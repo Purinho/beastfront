@@ -613,13 +613,13 @@ export function DeckBuilderPage({ onNavigate }: Props) {
               <PowerMiniBar label={t('deckbuilder.barTempo')} value={deckPower.tempo} color="#F59E0B" />
             </div>
             {!validation.valid && validation.errors[0] && (
-              <p className="hidden max-w-[180px] truncate rounded bg-[#450A0A]/65 px-2 py-0.5 text-[10px] text-[#FCA5A5] sm:block">
+              <p className="block max-w-[180px] truncate rounded bg-[#450A0A]/65 px-2 py-0.5 text-[10px] text-[#FCA5A5]">
                 • {formatValidationError(validation.errors[0], locale)}
               </p>
             )}
           </div>
 
-          {/* Right: Assistant + Primary Play CTA */}
+          {/* Right: Assistant */}
           <div className="relative flex shrink-0 items-center gap-1.5">
             {progression.deckAssistant && (
               <button
@@ -634,17 +634,6 @@ export function DeckBuilderPage({ onNavigate }: Props) {
                 ✨ {t('deckbuilder.assistantBtn')}
               </button>
             )}
-            <button
-              type="button"
-              disabled={!validation.valid}
-              onClick={() => {
-                setActiveDeck(deck.id);
-                onNavigate('quick_battle');
-              }}
-              className="min-h-[30px] shrink-0 truncate rounded-lg bg-gradient-to-r from-[#D97706] to-[#F59E0B] px-2.5 text-[11px] font-extrabold text-[#1C1917] disabled:bg-[#44403C] disabled:from-[#44403C] disabled:to-[#44403C] disabled:text-[#A8A29E] tall-landscape:min-h-[34px] tall-landscape:rounded-xl tall-landscape:px-3.5 tall-landscape:text-xs"
-            >
-              {validation.valid ? t('deckbuilder.playWithDeck') : t('deckbuilder.deckIncomplete')}
-            </button>
 
             {progression.deckAssistant && showAssistant && (
               <div className="adventure-panel absolute right-0 top-full z-40 mt-1.5 w-64 space-y-2 rounded-xl border-2 p-2.5 text-xs shadow-2xl">

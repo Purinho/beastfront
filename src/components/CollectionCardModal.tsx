@@ -18,6 +18,7 @@ import { canCraftCard, canFuseCard, canSalvageCard, getInventoryCount } from '@/
 import { usePlayerStore } from '@/store/usePlayerStore';
 import { useI18n } from '@/i18n/useI18n';
 import { CardFrame } from './CardFrame';
+import { diffSkills, type SkillDiffEntry } from './skillDiff';
 import { skillLabel } from './skillLabel';
 
 type ActionTab = 'level' | 'fuse' | 'salvage' | 'craft';
@@ -218,6 +219,49 @@ export function CollectionCardModal({
   const fusedPreviewStats =
     !isCommander && nextFusionTier ? resolveCardStats(def, nextFusionTier, 1) : null;
 
+  const renderSkillDiffRows = (entries: readonly SkillDiffEntry[]) => {
+    if (entries.length === 0) {
+      return <div className="text-[#78716C]">{t('common.noSkills')}</div>;
+    }
+    return entries.map((entry, idx) => {
+      if (entry.kind === 'changed') {
+        return (
+          <div
+            key={idx}
+            className="flex flex-wrap items-center justify-between gap-1 rounded border border-[#22C55E]/40 bg-[#292524] px-2 py-1"
+          >
+            <span>
+              <span className="text-[#D6D3D1]">{skillLabel(entry.previous, locale)}</span>{' '}
+              <span className="text-[#A8A29E]">→</span>{' '}
+              <strong className="text-[#86EFAC]">{skillLabel(entry.next, locale)}</strong>
+            </span>
+            <span className="rounded bg-[#14532D] px-1.5 py-0.5 text-[10px] font-bold text-[#86EFAC]">
+              ↑
+            </span>
+          </div>
+        );
+      }
+      if (entry.kind === 'added') {
+        return (
+          <div
+            key={idx}
+            className="flex flex-wrap items-center justify-between gap-1 rounded border border-[#22C55E]/40 bg-[#292524] px-2 py-1"
+          >
+            <strong className="text-[#86EFAC]">{skillLabel(entry.next, locale)}</strong>
+            <span className="rounded bg-[#14532D] px-1.5 py-0.5 text-[10px] font-bold text-[#86EFAC]">
+              + {t('collection.skillNewBadge')}
+            </span>
+          </div>
+        );
+      }
+      return (
+        <div key={idx} className="rounded bg-[#292524] px-2 py-1 text-[#A8A29E]">
+          {skillLabel(entry.next, locale)}
+        </div>
+      );
+    });
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3"
@@ -367,11 +411,7 @@ export function CollectionCardModal({
                       <div className="text-[#A8A29E]">
                         {t('collection.skillsAtLevel', { level: effectiveLevel + 1 })}
                       </div>
-                      {nextStats.skills.map((s, idx) => (
-                        <div key={idx} className="rounded bg-[#292524] px-2 py-1 text-[#FDE68A]">
-                          {skillLabel(s, locale)}
-                        </div>
-                      ))}
+                      {renderSkillDiffRows(diffSkills(currentStats.skills, nextStats.skills))}
                     </div>
                     <div>
                       {t('collection.cost')}{' '}
@@ -401,17 +441,30 @@ export function CollectionCardModal({
                       })}
                     </p>
                     {fusedPreviewStats && (
-                      <div className="grid grid-cols-2 gap-2 rounded bg-[#292524] p-2">
-                        {def.type !== 'structure' && (
+                      <>
+                        <div className="grid grid-cols-2 gap-2 rounded bg-[#292524] p-2">
+                          {def.type !== 'structure' && (
+                            <span>
+                              <span className="text-[#A8A29E]">{t('common.attack')}: </span>
+                              <strong>{currentStats.attack}</strong> →{' '}
+                              <strong className="text-[#FBBF24]">{fusedPreviewStats.attack}</strong>
+                            </span>
+                          )}
                           <span>
-                            {t('common.attack')}: <strong>{fusedPreviewStats.attack}</strong>
+                            <span className="text-[#A8A29E]">{t('common.hp')}: </span>
+                            <strong>{currentStats.hp}</strong> →{' '}
+                            <strong className="text-[#86EFAC]">{fusedPreviewStats.hp}</strong>
                           </span>
-                        )}
-                        <span>
-                          {t('common.hp')}:{' '}
-                          <strong className="text-[#86EFAC]">{fusedPreviewStats.hp}</strong>
-                        </span>
-                      </div>
+                        </div>
+                        <div className="space-y-1">
+                          <div className="text-[#A8A29E]">
+                            {t('collection.skillsAtLevel', { level: 1 })}
+                          </div>
+                          {renderSkillDiffRows(
+                            diffSkills(currentStats.skills, fusedPreviewStats.skills)
+                          )}
+                        </div>
+                      </>
                     )}
                     {quadLockedHere ? (
                       <p className="text-[#FDE68A]">{t('collection.quadLockedNote')}</p>

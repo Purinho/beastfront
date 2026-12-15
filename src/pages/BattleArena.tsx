@@ -1277,31 +1277,29 @@ export function BattleArena({ onNavigate }: NavProps) {
                     className="min-h-[40px] flex-1 rounded-xl border border-[#7C5832] bg-[#1C1410] px-3 text-xs font-semibold"
                     onClick={() => {
                       store.backToSetup();
-                      onNavigate('deckbuilder');
+                      onNavigate('hub');
                     }}
                   >
-                    {t('battle.editDeck')}
+                    {t('battle.backToHub')}
                   </button>
-                  <button
-                    type="button"
-                    className="min-h-[40px] flex-1 rounded-xl border border-[#7C5832] bg-[#1C1410] px-3 text-xs font-semibold"
-                    onClick={() => {
-                      store.backToSetup();
-                      onNavigate(
-                        store.setup.matchType === 'campaign'
-                          ? 'campaign'
-                          : store.setup.matchType === 'pvp' || isLiveMatch
-                            ? 'pvp_arena'
-                            : 'hub'
-                      );
-                    }}
-                  >
-                    {store.setup.matchType === 'campaign'
-                      ? t('battle.toCampaign')
-                      : store.setup.matchType === 'pvp' || isLiveMatch
-                        ? t('battle.toArena')
-                        : t('battle.backToHub')}
-                  </button>
+                  {(store.setup.matchType === 'campaign' ||
+                    store.setup.matchType === 'pvp' ||
+                    isLiveMatch) && (
+                    <button
+                      type="button"
+                      className="min-h-[40px] flex-1 rounded-xl border border-[#7C5832] bg-[#1C1410] px-3 text-xs font-semibold"
+                      onClick={() => {
+                        store.backToSetup();
+                        onNavigate(
+                          store.setup.matchType === 'campaign' ? 'campaign' : 'pvp_arena'
+                        );
+                      }}
+                    >
+                      {store.setup.matchType === 'campaign'
+                        ? t('battle.toCampaign')
+                        : t('battle.toArena')}
+                    </button>
+                  )}
                 </>
               )}
             </div>
