@@ -1,8 +1,16 @@
-import { describe, expect, it } from 'vitest';
-import { CARD_CATALOG_BY_ID } from '@/data/cards';
-import { CRAFT_COSTS, getSalvageValue, MAX_LEVEL_BY_RARITY } from '@/data/economy';
-import { WAVE1_RELEASE_CONFIG } from '@/data/releaseConfig';
+import { afterEach, describe, expect, it } from 'vitest';
+import { CARD_CATALOG_BY_ID, MAIN_CARDS } from '@/data/cards';
+import {
+  BOOSTER_COST_GOLD,
+  CRAFT_COSTS,
+  getSalvageValue,
+  MAX_LEVEL_BY_RARITY,
+  rollBoosterPack,
+} from '@/data/economy';
+import { ACTIVE_RELEASE_CONFIG, WAVE1_RELEASE_CONFIG } from '@/data/releaseConfig';
+import { createSeed } from '@/engine/rng';
 import { createRegistry } from '@/engine/skills/registry';
+import { isCardUnlocked } from '@/engine/validation';
 import {
   addCardToInventory,
   applyCardCraft,
@@ -16,6 +24,11 @@ import {
   getInventoryCount,
   type SaveDataV1,
 } from '@/store/saveSchema';
+import { usePlayerStore } from '@/store/usePlayerStore';
+
+afterEach(() => {
+  usePlayerStore.setState({ save: createInitialSaveData('2026-12-14T00:00:00.000Z') });
+});
 
 const registry = createRegistry();
 
@@ -181,5 +194,45 @@ describe('metaGame (Phase 6A)', () => {
     expect(
       canCraftCard(legCapped, 'ib_08', CARD_CATALOG_BY_ID, WAVE1_RELEASE_CONFIG, registry).ok
     ).toBe(false);
+  });
+
+  it('opens 5x standard/faction boosters atomically with sequential pity and supports 0-reward training matches', () => {
+    const initial = createInitialSaveData('2026-12-14T00:00:00.000Z');
+    usePlayerStore.setState({ save: { ...initial, gold: 1200 } });
+
+    const res = usePlayerStore.getState().openBooster({ count: 5, seed: 54321 });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+
+    expect(res.cards).toHaveLength(15);
+    expect(res.pulls).toHaveLength(15);
+    expect(usePlayerStore.getState().save.gold).toBe(1200 - BOOSTER_COST_GOLD.standard * 5);
+
+    // Check sequential pity progression parity against rolling 5 packs in sequence
+    const pool = MAIN_CARDS.filter((c) =>
+      isCardUnlocked(c, CARD_CATALOG_BY_ID, ACTIVE_RELEASE_CONFIG, registry)
+    );
+    const rngBox = { rngState: createSeed(54321) };
+    let expectedPity = initial.pity;
+    for (let i = 0; i < 5; i++) {
+      expectedPity = rollBoosterPack({ pool, pity: expectedPity, rng: rngBox }).nextPity;
+    }
+    expect(res.nextPity).toEqual(expectedPity);
+
+    // Quick battle training mode suppresses Gold & SP rewards
+    const beforeGold = usePlayerStore.getState().save.gold;
+    const beforeSp = usePlayerStore.getState().save.sp;
+    const trainingSummary = usePlayerStore.getState().recordMatchResult({
+      outcome: 'win',
+      endReason: 'commander_defeated',
+      playerPlayedTurns: 5,
+      suppressReward: true,
+      zeroRewardReason: 'training_mode',
+    });
+    expect(trainingSummary.gold).toBe(0);
+    expect(trainingSummary.sp).toBe(0);
+    expect(trainingSummary.zeroRewardReason).toBe('training_mode');
+    expect(usePlayerStore.getState().save.gold).toBe(beforeGold);
+    expect(usePlayerStore.getState().save.sp).toBe(beforeSp);
   });
 });

@@ -66,7 +66,7 @@ export type SkillId =
   | 'Wither'
   | 'Sap'
   | 'Cripple'
-  | 'Mark'
+  | 'Curse'
   | 'Barrage'
   | 'Venom';
 
@@ -85,7 +85,7 @@ export type BattleStatusKind =
   | 'sap'
   | 'wither'
   | 'cripple'
-  | 'mark';
+  | 'curse';
 
 export interface SkillDefinition {
   id: SkillId;
@@ -186,7 +186,7 @@ export interface CardStatusState {
   crippleAttackPenalty: number;
   crippleHpPenalty: number;
   cripplePool: number;
-  markBonus: number;
+  curseBonus: number;
   witherPool: number;
   absorbRemaining: number;
   evadeRemaining: number;
@@ -308,9 +308,14 @@ export type BattleEventPayload =
   | { type: 'TURN_ENDED'; side: PlayerSide }
   | { type: 'MATCH_ENDED'; winner: PlayerSide | 'draw'; reason: 'commander_defeated' | 'stalemate_limit' | 'surrender'; playerPlayedTurns: number };
 
+export interface PlayTurnOptions {
+  recordSnapshots?: boolean;
+}
+
 export interface TurnResult {
   nextState: BattleState;
   events: BattleEvent[];
+  eventSnapshots?: BattleState[];
 }
 
 export interface SkillExecutionContext {

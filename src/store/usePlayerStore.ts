@@ -44,6 +44,7 @@ import {
   type PlayerProfileMeta,
   type SaveDataV1,
   type SaveSettings,
+  type ZeroRewardReason,
 } from './saveSchema';
 
 export interface BoosterPullItem {
@@ -109,13 +110,26 @@ export interface PlayerStore {
   openBooster(options?: {
     faction?: FactionId;
     seed?: number;
+    count?: 1 | 5;
   }):
-    | { ok: true; cards: MainCardDefinition[]; pulls: BoosterPullItem[]; nextPity: PityState }
+    | {
+        ok: true;
+        cards: MainCardDefinition[];
+        pulls: BoosterPullItem[];
+        nextPity: PityState;
+        totalAutoSalvagedSp: number;
+      }
     | { ok: false; reason: string };
   openStandardBooster(
     seed?: number
   ):
-    | { ok: true; cards: MainCardDefinition[]; pulls: BoosterPullItem[]; nextPity: PityState }
+    | {
+        ok: true;
+        cards: MainCardDefinition[];
+        pulls: BoosterPullItem[];
+        nextPity: PityState;
+        totalAutoSalvagedSp: number;
+      }
     | { ok: false; reason: string };
   recordMatchResult(params: {
     outcome: 'win' | 'loss' | 'draw';
@@ -123,6 +137,8 @@ export interface PlayerStore {
     playerPlayedTurns: number;
     bonusGold?: number;
     bonusSp?: number;
+    suppressReward?: boolean;
+    zeroRewardReason?: ZeroRewardReason;
   }): MatchRewardSummary;
   recordCampaignResult(params: {
     mission: CampaignMission;
@@ -588,14 +604,17 @@ export const usePlayerStore = create<PlayerStore>((set, get) => {
       const { save } = get();
       const loc = save.settings.locale;
       const faction = options.faction;
+      const packCount = options.count ?? 1;
       if (faction !== undefined) {
         if (FACTIONS[faction].isWildcard || !ACTIVE_RELEASE_CONFIG.enabledFactions.has(faction)) {
           return { ok: false, reason: translate(loc, 'errors.noFactionBooster') };
         }
       }
-      const cost = faction !== undefined ? BOOSTER_COST_GOLD.faction : BOOSTER_COST_GOLD.standard;
-      if (save.gold < cost) {
-        return { ok: false, reason: translate(loc, 'errors.notEnoughGold', { cost }) };
+      const unitCost =
+        faction !== undefined ? BOOSTER_COST_GOLD.faction : BOOSTER_COST_GOLD.standard;
+      const totalCost = unitCost * packCount;
+      if (save.gold < totalCost) {
+        return { ok: false, reason: translate(loc, 'errors.notEnoughGold', { cost: totalCost }) };
       }
       const pool = MAIN_CARDS.filter(
         (c) =>
@@ -605,36 +624,44 @@ export const usePlayerStore = create<PlayerStore>((set, get) => {
       const rngSeed =
         options.seed !== undefined
           ? createSeed(options.seed)
-          : createSeed(`${Date.now()}_${save.pity.packsSinceLegendary}_${save.gold}_${faction ?? 'std'}`);
-      const { cards, nextPity } = rollBoosterPack({
-        pool,
-        pity: save.pity,
-        rng: { rngState: rngSeed },
-      });
+          : createSeed(`${Date.now()}_${save.pity.packsSinceLegendary}_${save.gold}_${faction ?? 'std'}_${packCount}`);
+      const rngBox = { rngState: rngSeed };
 
+      let curPity = save.pity;
       let nextInventory = save.inventory;
       let spGain = 0;
+      const cards: MainCardDefinition[] = [];
       const pulls: BoosterPullItem[] = [];
-      for (const c of cards) {
-        const cap = AUTO_SALVAGE_CAP[c.rarity];
-        if (getTotalBaseCopiesOwned(c.id, nextInventory) >= cap) {
-          const autoSp = BASE_SALVAGE[c.rarity];
-          spGain += autoSp;
-          pulls.push({ card: c, autoSalvagedSp: autoSp });
-        } else {
-          nextInventory = addCardToInventory(nextInventory, c.id, 'single', 1, 1);
-          pulls.push({ card: c, autoSalvagedSp: null });
+
+      for (let p = 0; p < packCount; p++) {
+        const rolled = rollBoosterPack({
+          pool,
+          pity: curPity,
+          rng: rngBox,
+        });
+        curPity = rolled.nextPity;
+        for (const c of rolled.cards) {
+          cards.push(c);
+          const cap = AUTO_SALVAGE_CAP[c.rarity];
+          if (getTotalBaseCopiesOwned(c.id, nextInventory) >= cap) {
+            const autoSp = BASE_SALVAGE[c.rarity];
+            spGain += autoSp;
+            pulls.push({ card: c, autoSalvagedSp: autoSp });
+          } else {
+            nextInventory = addCardToInventory(nextInventory, c.id, 'single', 1, 1);
+            pulls.push({ card: c, autoSalvagedSp: null });
+          }
         }
       }
 
       commit({
         ...save,
-        gold: save.gold - cost,
+        gold: save.gold - totalCost,
         sp: save.sp + spGain,
-        pity: nextPity,
+        pity: curPity,
         inventory: nextInventory,
       });
-      return { ok: true, cards, pulls, nextPity };
+      return { ok: true, cards, pulls, nextPity: curPity, totalAutoSalvagedSp: spGain };
     },
 
     openStandardBooster(seed) {
@@ -644,8 +671,13 @@ export const usePlayerStore = create<PlayerStore>((set, get) => {
     recordMatchResult(params) {
       const { save } = get();
       const base = getMatchReward(params);
-      const totalGold = base.gold + (params.bonusGold ?? 0);
-      const totalSp = base.sp + (params.bonusSp ?? 0);
+      const suppressed = params.suppressReward === true;
+      const totalGold = suppressed ? 0 : base.gold + (params.bonusGold ?? 0);
+      const totalSp = suppressed ? 0 : base.sp + (params.bonusSp ?? 0);
+      const reason: ZeroRewardReason | undefined =
+        totalGold === 0 && totalSp === 0
+          ? params.zeroRewardReason ?? 'early_surrender'
+          : undefined;
       commit({
         ...save,
         gold: save.gold + totalGold,
@@ -663,6 +695,7 @@ export const usePlayerStore = create<PlayerStore>((set, get) => {
         cardDropAutoSalvagedSp: null,
         unlockedCommanderId: null,
         commanderDuplicateSp: 0,
+        ...(reason ? { zeroRewardReason: reason } : {}),
       };
     },
 

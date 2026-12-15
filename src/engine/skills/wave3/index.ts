@@ -3,9 +3,9 @@ import { absorbHandler } from './absorb';
 import { barrageHandler } from './barrage';
 import { barrierHandler } from './barrier';
 import { crippleHandler } from './cripple';
+import { curseHandler } from './curse';
 import { empowerHandler } from './empower';
 import { harmonyHandler } from './harmony';
-import { markHandler } from './mark';
 import { reflectHandler } from './reflect';
 import { sapHandler } from './sap';
 import { silenceHandler } from './silence';
@@ -28,7 +28,7 @@ export const WAVE3_HANDLERS: readonly SkillHandler[] = [
   witherHandler,
   sapHandler,
   crippleHandler,
-  markHandler,
+  curseHandler,
   barrageHandler,
   venomHandler,
 ];

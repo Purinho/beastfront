@@ -16,6 +16,15 @@ import {
   TUTORIAL_PLAYER_DECK,
 } from '@/data/tutorial';
 import { DEFAULT_BATTLE_CONFIG, initBattle, playTurn } from '@/engine/battleEngine';
+import {
+  evaluateTimeoutConsequence,
+  LIVE_EMOTE_COOLDOWN_MS,
+  LIVE_EMOTES,
+  LIVE_FUSE_WARNING_SECONDS,
+  LIVE_RECONNECT_WINDOW_SECONDS,
+  LIVE_TURN_BUDGET_SECONDS,
+  type LiveEmoteId,
+} from '@/engine/livePvp';
 import { PVP_FIXED_ENEMY_ROLLOUTS } from '@/engine/pvp';
 import { deriveAiSeed } from '@/engine/rng';
 import { createRegistry } from '@/engine/skills/registry';
@@ -32,6 +41,11 @@ import type {
   SkillId,
 } from '@/engine/types';
 import { getBgeText, getCardName, getSkillName, getStatusName, translate, type SupportedLocale } from '@/i18n';
+import {
+  submitLiveTurn,
+  subscribeToRoomChannel,
+  type RoomChannelSubscription,
+} from '@/services/livePvpClient';
 import type { MatchRewardSummary } from './saveSchema';
 import { useArenaStore, type PvpOutcomeSummary } from './useArenaStore';
 import { usePlayerStore } from './usePlayerStore';
@@ -52,9 +66,44 @@ export interface MatchSetup {
   difficulty: AiDifficulty;
   mode: BattleMode;
   bgeId?: string | null;
-  matchType?: 'quick_battle' | 'campaign' | 'pvp' | 'tutorial_demo';
+  matchType?: 'quick_battle' | 'campaign' | 'pvp' | 'tutorial_demo' | 'live_friend' | 'live_ranked';
   missionId?: string | null;
   pvpDefenderId?: string | null;
+  isPvpRematch?: boolean;
+}
+
+export interface LiveBattleSession {
+  mode: 'friend' | 'ranked';
+  roomId: string | null;
+  roomCode: string | null;
+  isBotFallback: boolean;
+  opponentName: string;
+  opponentAvatarId: string;
+  opponentRating: number;
+  turnTimerEnabled: boolean;
+  turnSecondsLeft: number;
+  consecutiveTimeouts: number;
+  opponentDisconnectedSeconds: number | null;
+  emotesMuted: boolean;
+  lastEmoteSentAt: number;
+  activePlayerEmote: { emoteId: LiveEmoteId; seq: number } | null;
+  activeEnemyEmote: { emoteId: LiveEmoteId; seq: number } | null;
+}
+
+export interface StartLiveMatchParams {
+  mode: 'friend' | 'ranked';
+  playerDeck: DeckDefinition;
+  enemyDeck: DeckDefinition;
+  seed: number;
+  battleMode?: BattleMode;
+  bgeId?: string | null;
+  difficulty?: AiDifficulty;
+  roomId?: string | null;
+  roomCode?: string | null;
+  isBotFallback: boolean;
+  opponentName: string;
+  opponentAvatarId: string;
+  opponentRating: number;
 }
 
 export interface ActiveMatchSnapshot {
@@ -62,6 +111,7 @@ export interface ActiveMatchSnapshot {
   matchType?: 'quick_battle' | 'campaign' | 'pvp' | 'tutorial_demo';
   missionId?: string | null;
   pvpDefenderId?: string | null;
+  isPvpRematch?: boolean;
   replay: BattleReplayPayload;
   difficulty: AiDifficulty;
   savedAt: string;
@@ -79,12 +129,18 @@ export interface Popup {
   kind: 'damage' | 'heal' | 'poison' | 'status';
 }
 
+interface PlaybackStep {
+  event: BattleEvent;
+  snapshot: BattleState;
+}
+
 export const ACTIVE_MATCH_KEY = 'beastfront.activeMatch.v1';
 const registry = createRegistry();
 
 interface BattleStore {
   phase: BattlePlaybackPhase;
   state: BattleState | null;
+  displayState: BattleState | null;
   seed: number;
   setup: MatchSetup;
   playerDeck: DeckDefinition;
@@ -93,7 +149,8 @@ interface BattleStore {
   log: string[];
   popups: Popup[];
   currentEvent: BattleEvent | null;
-  eventQueue: BattleEvent[];
+  activatingCardId: string | null;
+  eventQueue: PlaybackStep[];
   speed: PlaybackSpeed;
   auto: boolean;
   names: Record<string, string>;
@@ -104,10 +161,18 @@ interface BattleStore {
   rewardClaimed: boolean;
   pendingSkillIntro: PendingSkillIntro | null;
   matchSkillIntroCount: number;
+  liveSession: LiveBattleSession | null;
   startMatch(setup: MatchSetup, playerDeck: DeckDefinition, enemyDeck: DeckDefinition): void;
+  startLiveMatch(params: StartLiveMatchParams): void;
   startTutorialDemoMatch(): void;
   dismissSkillIntro(): void;
   playCard(handIndex: number): void;
+  tickLiveTurnTimer(): void;
+  sendLiveEmote(emoteId: LiveEmoteId): void;
+  receiveEnemyEmote(emoteId: LiveEmoteId): void;
+  toggleLiveEmotesMuted(): void;
+  setOpponentDisconnectedSeconds(sec: number | null): void;
+  applyRemoteAction(action: BattleAction): void;
   setSpeed(speed: PlaybackSpeed): void;
   toggleAuto(): void;
   skip(): void;
@@ -123,6 +188,9 @@ let nextRequestId = 1;
 let pendingAiRequestId: number | null = null;
 let watchdog: ReturnType<typeof setTimeout> | null = null;
 let playbackTimer: ReturnType<typeof setTimeout> | null = null;
+let liveBotThinkTimer: ReturnType<typeof setTimeout> | null = null;
+let liveChannel: RoomChannelSubscription | null = null;
+let liveEmoteSeq = 1;
 let popupId = 1;
 const handlers = new Map<number, (res: AiWorkerResponse) => void>();
 
@@ -143,8 +211,17 @@ function getWorker(): Worker | null {
 function clearTimers(): void {
   if (watchdog) clearTimeout(watchdog);
   if (playbackTimer) clearTimeout(playbackTimer);
+  if (liveBotThinkTimer) clearTimeout(liveBotThinkTimer);
   watchdog = null;
   playbackTimer = null;
+  liveBotThinkTimer = null;
+}
+
+function closeLiveChannel(): void {
+  if (liveChannel) {
+    liveChannel.close();
+    liveChannel = null;
+  }
 }
 
 function loadSnapshot(): ActiveMatchSnapshot | null {
@@ -249,12 +326,29 @@ export function formatEvent(
         target: nameOf(e.actualTargetId),
         wallNote: e.redirectedByWall ? translate(locale, 'log.wallRedirectNote') : '',
       });
-    case 'DAMAGE_DEALT':
+    case 'DAMAGE_DEALT': {
+      const blocked = e.blockedByArmor + e.blockedByWard + e.blockedByAbsorb;
+      if (e.finalAmount === 0 && blocked > 0) {
+        return translate(locale, 'log.damageBlocked', {
+          target: nameOf(e.targetId),
+          blocked,
+          hp: e.remainingHp,
+        });
+      }
+      if (e.blockedByAbsorb > 0) {
+        return translate(locale, 'log.damageDealtAbsorbed', {
+          target: nameOf(e.targetId),
+          amount: e.finalAmount,
+          absorbed: e.blockedByAbsorb,
+          hp: e.remainingHp,
+        });
+      }
       return translate(locale, 'log.damageDealt', {
         target: nameOf(e.targetId),
         amount: e.finalAmount,
         hp: e.remainingHp,
       });
+    }
     case 'HEAL_APPLIED':
       return e.amount > 0
         ? translate(locale, 'log.healApplied', { target: nameOf(e.targetId), amount: e.amount })
@@ -283,34 +377,50 @@ export function formatEvent(
   }
 }
 
-function delayFor(e: BattleEvent): number {
+function delayFor(e: BattleEvent, nextEvent?: BattleEvent): number {
   switch (e.type) {
+    case 'CARD_ACTIVATION_STARTED':
+      return nextEvent?.type === 'SKILL_ACTIVATED' || nextEvent?.type === 'ATTACK_DECLARED'
+        ? 160
+        : 0;
     case 'ATTACK_DECLARED':
+      return 380;
     case 'DAMAGE_DEALT':
+      return 420;
     case 'POISON_TICKED':
-      return 450;
+      return 400;
     case 'CARD_PLAYED':
-    case 'CARD_SUMMONED':
     case 'SKILL_ACTIVATED':
+      return 320;
+    case 'CARD_SUMMONED':
     case 'SKILL_REFLECTED':
     case 'SKILL_NEGATED':
     case 'STAT_CHANGED':
     case 'HEAL_APPLIED':
-    case 'STATUS_APPLIED':
       return 300;
-    case 'BGE_TRIGGERED':
-      return 200;
+    case 'STATUS_APPLIED':
+      return 280;
     case 'CARD_DESTROYED':
       return 350;
-    case 'MATCH_ENDED':
+    case 'FIELD_COMPACTED':
+      return 220;
+    case 'BGE_TRIGGERED':
       return 200;
+    case 'MATCH_ENDED':
+      return 250;
     default:
       return 0;
   }
 }
 
 function popupFor(e: BattleEvent, locale: SupportedLocale): Omit<Popup, 'id'> | null {
-  if (e.type === 'DAMAGE_DEALT') return { targetId: e.targetId, text: `-${e.finalAmount}`, kind: 'damage' };
+  if (e.type === 'DAMAGE_DEALT') {
+    const blocked = e.blockedByArmor + e.blockedByWard + e.blockedByAbsorb;
+    if (e.finalAmount === 0 && blocked > 0) {
+      return { targetId: e.targetId, text: translate(locale, 'battle.popupBlock'), kind: 'status' };
+    }
+    return { targetId: e.targetId, text: `-${e.finalAmount}`, kind: 'damage' };
+  }
   if (e.type === 'POISON_TICKED') return { targetId: e.targetId, text: `-${e.damage}`, kind: 'poison' };
   if (e.type === 'HEAL_APPLIED' && e.amount > 0) return { targetId: e.targetId, text: `+${e.amount}`, kind: 'heal' };
   if (e.type === 'STAT_CHANGED') {
@@ -418,6 +528,33 @@ export const useBattleStore = create<BattleStore>((set, get) => {
       return reward;
     }
 
+    if (setup.matchType === 'live_ranked') {
+      const live = get().liveSession;
+      const arenaRes = useArenaStore.getState().recordLiveRankedResult({
+        opponentName: live?.opponentName ?? enemyDeck.name,
+        opponentRating: live?.opponentRating ?? 1000,
+        outcome,
+        endReason,
+        playerPlayedTurns,
+      });
+      set({
+        rewardClaimed: true,
+        lastReward: arenaRes.reward,
+        lastPvpOutcome: arenaRes.pvp,
+      });
+      return arenaRes.reward;
+    }
+
+    if (setup.matchType === 'live_friend') {
+      const reward = useArenaStore.getState().recordLiveFriendResult({
+        outcome,
+        endReason,
+        playerPlayedTurns,
+      });
+      set({ rewardClaimed: true, lastReward: reward, lastPvpOutcome: null });
+      return reward;
+    }
+
     if (setup.matchType === 'pvp') {
       const def = setup.pvpDefenderId ? getArenaDefenderById(setup.pvpDefenderId) : undefined;
       const loc = usePlayerStore.getState().save.settings.locale;
@@ -429,6 +566,7 @@ export const useBattleStore = create<BattleStore>((set, get) => {
         outcome,
         endReason,
         playerPlayedTurns,
+        isRematch: setup.isPvpRematch === true,
       });
       set({
         rewardClaimed: true,
@@ -454,6 +592,8 @@ export const useBattleStore = create<BattleStore>((set, get) => {
           outcome,
           endReason,
           playerPlayedTurns,
+          suppressReward: true,
+          zeroRewardReason: 'training_mode',
         });
 
     set({ rewardClaimed: true, lastReward: reward, lastPvpOutcome: null });
@@ -463,12 +603,19 @@ export const useBattleStore = create<BattleStore>((set, get) => {
   const persist = (): void => {
     try {
       const setup = get().setup;
-      if (setup.matchType === 'tutorial_demo') return;
+      if (
+        setup.matchType === 'tutorial_demo' ||
+        setup.matchType === 'live_friend' ||
+        setup.matchType === 'live_ranked'
+      ) {
+        return;
+      }
       const snap: ActiveMatchSnapshot = {
         schemaVersion: 1,
         matchType: setup.matchType ?? 'quick_battle',
         missionId: setup.missionId ?? null,
         pvpDefenderId: setup.pvpDefenderId ?? null,
+        isPvpRematch: setup.isPvpRematch === true,
         replay: buildReplay(),
         difficulty: setup.difficulty,
         savedAt: new Date().toISOString(),
@@ -479,7 +626,7 @@ export const useBattleStore = create<BattleStore>((set, get) => {
     }
   };
 
-  const appendLog = (ev: BattleEvent): void => {
+  const appendLog = (ev: BattleEvent, snapshot?: BattleState): void => {
     const { names, defIds, speed } = get();
     const playerSettings = usePlayerStore.getState().save.settings;
     const loc = playerSettings.locale;
@@ -491,11 +638,21 @@ export const useBattleStore = create<BattleStore>((set, get) => {
     const sfx = speed !== 0 ? sfxForEvent(ev) : null;
     if (sfx) playSfx(sfx, playerSettings.audioMuted);
     const p = popupFor(ev, loc);
-    set((s) => ({
-      log: line ? [...s.log, line] : s.log,
-      popups: p ? [...s.popups, { ...p, id: popupId++ }] : s.popups,
-      currentEvent: ev,
-    }));
+    set((s) => {
+      const nextActivatingCardId =
+        ev.type === 'CARD_ACTIVATION_STARTED'
+          ? ev.instanceId
+          : ev.type === 'TURN_ENDED' || ev.type === 'MATCH_ENDED' || ev.type === 'POISON_TICKED'
+            ? null
+            : s.activatingCardId;
+      return {
+        displayState: snapshot ?? s.displayState,
+        activatingCardId: nextActivatingCardId,
+        log: line ? [...s.log, line] : s.log,
+        popups: p ? [...s.popups, { ...p, id: popupId++ }] : s.popups,
+        currentEvent: ev,
+      };
+    });
     if (p) {
       const id = popupId - 1;
       setTimeout(() => set((s) => ({ popups: s.popups.filter((x) => x.id !== id) })), 1000);
@@ -503,11 +660,11 @@ export const useBattleStore = create<BattleStore>((set, get) => {
   };
 
   const nextActor = (): void => {
-    const { state, auto } = get();
+    const { state, auto, liveSession, seed } = get();
     if (!state) return;
     if (state.winner !== null) {
       finalizeMatch(state);
-      set({ phase: 'match_over', currentEvent: null });
+      set({ phase: 'match_over', displayState: state, activatingCardId: null, currentEvent: null });
       return;
     }
     const side = state.activeSide;
@@ -515,16 +672,56 @@ export const useBattleStore = create<BattleStore>((set, get) => {
       applyAction({ type: 'PASS_EMPTY_HAND', side: 'player' });
       return;
     }
-    if (side === 'player' && !auto) {
-      set({ phase: 'awaiting_player_input', currentEvent: null });
+    if (side === 'player' && (!auto || liveSession !== null)) {
+      set((s) => ({
+        phase: 'awaiting_player_input',
+        displayState: state,
+        activatingCardId: null,
+        currentEvent: null,
+        liveSession: s.liveSession
+          ? { ...s.liveSession, turnSecondsLeft: LIVE_TURN_BUDGET_SECONDS }
+          : null,
+      }));
       return;
     }
+    if (side === 'enemy' && liveSession) {
+      if (!liveSession.isBotFallback) {
+        set({
+          phase: 'ai_thinking',
+          displayState: state,
+          activatingCardId: null,
+          currentEvent: null,
+        });
+        return;
+      }
+      set({
+        phase: 'ai_thinking',
+        displayState: state,
+        activatingCardId: null,
+        currentEvent: null,
+      });
+      if ((state.turnNumber + seed) % 4 === 0 && LIVE_EMOTES.length > 0) {
+        const idx = (state.turnNumber + seed) % LIVE_EMOTES.length;
+        const emote = LIVE_EMOTES[idx];
+        if (emote) get().receiveEnemyEmote(emote.id);
+      }
+      liveBotThinkTimer = setTimeout(() => {
+        liveBotThinkTimer = null;
+        requestAi('enemy');
+      }, 450);
+      return;
+    }
+    set({ displayState: state, activatingCardId: null });
     requestAi(side);
   };
 
-  const findUnseenSkillIntro = (ev: BattleEvent): PendingSkillIntro | null => {
+  const findUnseenSkillIntro = (
+    ev: BattleEvent,
+    snapshot?: BattleState
+  ): PendingSkillIntro | null => {
     const { setup, state, speed, matchSkillIntroCount, defIds } = get();
-    if (setup.matchType !== 'campaign' || speed === 0 || !state) return null;
+    const lookupState = snapshot ?? state;
+    if (setup.matchType !== 'campaign' || speed === 0 || !lookupState) return null;
     if (matchSkillIntroCount >= MAX_IN_BATTLE_SKILL_INTROS) return null;
     const { tutorial } = usePlayerStore.getState().save;
     if (tutorial.skipped || areAllEnabledSkillsSeen(tutorial.seenSkillIds, ACTIVE_RELEASE_CONFIG)) {
@@ -539,12 +736,12 @@ export const useBattleStore = create<BattleStore>((set, get) => {
     }
     if (ev.type === 'CARD_PLAYED' || ev.type === 'CARD_SUMMONED') {
       const allField = [
-        state.sides.player.commander,
-        ...state.sides.player.structures,
-        ...state.sides.player.assaults,
-        state.sides.enemy.commander,
-        ...state.sides.enemy.structures,
-        ...state.sides.enemy.assaults,
+        lookupState.sides.player.commander,
+        ...lookupState.sides.player.structures,
+        ...lookupState.sides.player.assaults,
+        lookupState.sides.enemy.commander,
+        ...lookupState.sides.enemy.structures,
+        ...lookupState.sides.enemy.assaults,
       ];
       const card = allField.find((c) => c.instanceId === ev.instanceId);
       if (!card) return null;
@@ -561,25 +758,26 @@ export const useBattleStore = create<BattleStore>((set, get) => {
   };
 
   const pump = (): void => {
-    const { eventQueue, speed, pendingSkillIntro } = get();
+    const { eventQueue, speed, pendingSkillIntro, state } = get();
     if (pendingSkillIntro !== null) return;
     if (eventQueue.length === 0) {
+      set({ displayState: state, activatingCardId: null });
       nextActor();
       return;
     }
     if (speed === 0) {
-      eventQueue.forEach(appendLog);
-      set({ eventQueue: [] });
+      eventQueue.forEach((step) => appendLog(step.event));
+      set({ eventQueue: [], displayState: state, activatingCardId: null, currentEvent: null });
       nextActor();
       return;
     }
     let queue = eventQueue;
     while (queue.length > 0) {
-      const [ev, ...rest] = queue;
-      if (!ev) break;
+      const [step, ...rest] = queue;
+      if (!step) break;
       queue = rest;
-      appendLog(ev);
-      const intro = findUnseenSkillIntro(ev);
+      appendLog(step.event, step.snapshot);
+      const intro = findUnseenSkillIntro(step.event, step.snapshot);
       if (intro) {
         usePlayerStore.getState().markSkillsSeen([intro.skillId]);
         set((s) => ({
@@ -589,25 +787,38 @@ export const useBattleStore = create<BattleStore>((set, get) => {
         }));
         return;
       }
-      const d = delayFor(ev);
+      const d = delayFor(step.event, queue[0]?.event);
       if (d > 0) {
         set({ eventQueue: queue });
         playbackTimer = setTimeout(pump, d / speed);
         return;
       }
     }
-    set({ eventQueue: [] });
+    set({ eventQueue: [], displayState: state, activatingCardId: null });
     nextActor();
   };
 
   const applyAction = (action: BattleAction): void => {
     const { state, actions } = get();
     if (!state || state.winner !== null) return;
-    const result = playTurn(state, action, registry, CARD_CATALOG_BY_ID);
+    if (playbackTimer) {
+      clearTimeout(playbackTimer);
+      playbackTimer = null;
+    }
+    const prevState = state;
+    const result = playTurn(state, action, registry, CARD_CATALOG_BY_ID, {
+      recordSnapshots: true,
+    });
+    const queue: PlaybackStep[] = result.events.map((event, idx) => ({
+      event,
+      snapshot: result.eventSnapshots?.[idx] ?? result.nextState,
+    }));
     set((s) => ({
       state: result.nextState,
+      displayState: prevState,
       actions: [...actions, action],
-      eventQueue: result.events,
+      eventQueue: queue,
+      activatingCardId: null,
       phase: 'playing_events',
       names: collectNames(result.nextState, s.names),
       defIds: collectDefIds(result.nextState, s.defIds),
@@ -684,11 +895,13 @@ export const useBattleStore = create<BattleStore>((set, get) => {
     enemyDeck: DeckDefinition,
     seed: number,
     replayActions: BattleAction[],
-    explicitBges?: readonly BattlegroundEffect[]
+    explicitBges?: readonly BattlegroundEffect[],
+    liveSession: LiveBattleSession | null = null
   ): void => {
     clearTimers();
     pendingAiRequestId = null;
-    const isPvp = setup.matchType === 'pvp';
+    if (!liveSession) closeLiveChannel();
+    const isPvp = setup.matchType === 'pvp' || setup.matchType === 'live_ranked';
     const bge = setup.bgeId ? getBgeById(setup.bgeId) : undefined;
     const config = {
       ...DEFAULT_BATTLE_CONFIG,
@@ -709,6 +922,7 @@ export const useBattleStore = create<BattleStore>((set, get) => {
       enemyDeck,
       seed,
       state,
+      displayState: state,
       actions: replayActions,
       log:
         replayActions.length > 0
@@ -717,6 +931,7 @@ export const useBattleStore = create<BattleStore>((set, get) => {
       popups: [],
       eventQueue: [],
       currentEvent: null,
+      activatingCardId: null,
       names: collectNames(state, {}),
       defIds: collectDefIds(state, {}),
       speed: setup.matchType === 'tutorial_demo' ? 1 : preferredSpeed,
@@ -727,9 +942,17 @@ export const useBattleStore = create<BattleStore>((set, get) => {
       rewardClaimed: false,
       pendingSkillIntro: null,
       matchSkillIntroCount: 0,
+      liveSession,
       phase: 'playing_events',
     });
-    if (replayActions.length === 0 && setup.matchType !== 'tutorial_demo') persist();
+    if (
+      replayActions.length === 0 &&
+      setup.matchType !== 'tutorial_demo' &&
+      setup.matchType !== 'live_friend' &&
+      setup.matchType !== 'live_ranked'
+    ) {
+      persist();
+    }
     nextActor();
   };
 
@@ -745,6 +968,7 @@ export const useBattleStore = create<BattleStore>((set, get) => {
   return {
     phase: 'idle',
     state: null,
+    displayState: null,
     seed: 1,
     setup: initialSetup,
     playerDeck: initialDecks.playerDeck,
@@ -753,6 +977,7 @@ export const useBattleStore = create<BattleStore>((set, get) => {
     log: [],
     popups: [],
     currentEvent: null,
+    activatingCardId: null,
     eventQueue: [],
     speed: initialSave.settings.playbackSpeed,
     auto: false,
@@ -764,10 +989,65 @@ export const useBattleStore = create<BattleStore>((set, get) => {
     rewardClaimed: false,
     pendingSkillIntro: null,
     matchSkillIntroCount: 0,
+    liveSession: null,
 
     startMatch(setup, playerDeck, enemyDeck) {
       clearSnapshot();
       begin(setup, playerDeck, enemyDeck, Math.floor(Math.random() * 0x7fffffff) + 1, []);
+    },
+    startLiveMatch(params) {
+      clearSnapshot();
+      closeLiveChannel();
+      const session: LiveBattleSession = {
+        mode: params.mode,
+        roomId: params.roomId ?? null,
+        roomCode: params.roomCode ?? null,
+        isBotFallback: params.isBotFallback,
+        opponentName: params.opponentName,
+        opponentAvatarId: params.opponentAvatarId,
+        opponentRating: params.opponentRating,
+        turnTimerEnabled: params.mode === 'ranked',
+        turnSecondsLeft: LIVE_TURN_BUDGET_SECONDS,
+        consecutiveTimeouts: 0,
+        opponentDisconnectedSeconds: null,
+        emotesMuted: false,
+        lastEmoteSentAt: 0,
+        activePlayerEmote: null,
+        activeEnemyEmote: null,
+      };
+      if (!params.isBotFallback && params.roomId) {
+        liveChannel = subscribeToRoomChannel(params.roomId, {
+          onTurnCommitted(payload) {
+            if (payload.action.side === 'enemy') {
+              get().applyRemoteAction(payload.action);
+            }
+          },
+          onEmote(payload) {
+            get().receiveEnemyEmote(payload.emoteId);
+          },
+          onPresenceChange(onlineCount) {
+            get().setOpponentDisconnectedSeconds(
+              onlineCount < 2 ? LIVE_RECONNECT_WINDOW_SECONDS : null
+            );
+          },
+        });
+      }
+      begin(
+        {
+          playerDeckId: params.playerDeck.id,
+          enemyDeckId: params.enemyDeck.id,
+          difficulty: params.difficulty ?? 'hard',
+          mode: params.battleMode ?? (params.mode === 'ranked' ? ACTIVE_PVP_SEASON.mode : 'standard'),
+          bgeId: params.bgeId ?? null,
+          matchType: params.mode === 'ranked' ? 'live_ranked' : 'live_friend',
+        },
+        params.playerDeck,
+        params.enemyDeck,
+        params.seed,
+        [],
+        undefined,
+        session
+      );
     },
     startTutorialDemoMatch() {
       clearSnapshot();
@@ -791,14 +1071,182 @@ export const useBattleStore = create<BattleStore>((set, get) => {
       pump();
     },
     playCard(handIndex) {
-      const { phase, state } = get();
+      const { phase, state, liveSession, actions } = get();
       if (phase !== 'awaiting_player_input' || !state || state.activeSide !== 'player') return;
+      if (liveSession) {
+        set({
+          liveSession: {
+            ...liveSession,
+            turnSecondsLeft: LIVE_TURN_BUDGET_SECONDS,
+            consecutiveTimeouts: 0,
+          },
+        });
+        if (!liveSession.isBotFallback && liveSession.roomId) {
+          void submitLiveTurn({
+            roomId: liveSession.roomId,
+            turnIndex: actions.length,
+            cardIndex: handIndex,
+          });
+        }
+      }
       applyAction({ type: 'PLAY_CARD', side: 'player', handIndex });
+    },
+    tickLiveTurnTimer() {
+      const { liveSession, phase, state, actions } = get();
+      if (!liveSession || !state || state.winner !== null) return;
+
+      if (liveSession.opponentDisconnectedSeconds !== null) {
+        const nextDisconnect = liveSession.opponentDisconnectedSeconds - 1;
+        if (nextDisconnect <= 0) {
+          set({
+            liveSession: { ...liveSession, opponentDisconnectedSeconds: 0 },
+          });
+          applyAction({ type: 'SURRENDER', side: 'enemy' });
+          return;
+        }
+        set({
+          liveSession: { ...liveSession, opponentDisconnectedSeconds: nextDisconnect },
+        });
+      }
+
+      if (!liveSession.turnTimerEnabled || phase !== 'awaiting_player_input') return;
+      const nextSec = liveSession.turnSecondsLeft - 1;
+      if (nextSec > 0) {
+        if (nextSec <= LIVE_FUSE_WARNING_SECONDS) {
+          playSfx('tick', usePlayerStore.getState().save.settings.audioMuted);
+        }
+        set((s) => ({
+          liveSession: s.liveSession ? { ...s.liveSession, turnSecondsLeft: nextSec } : null,
+        }));
+        return;
+      }
+
+      const { nextCount, forfeitByAfk } = evaluateTimeoutConsequence(
+        liveSession.consecutiveTimeouts
+      );
+      if (forfeitByAfk) {
+        set((s) => ({
+          liveSession: s.liveSession
+            ? { ...s.liveSession, turnSecondsLeft: 0, consecutiveTimeouts: nextCount }
+            : null,
+        }));
+        if (!liveSession.isBotFallback && liveSession.roomId) {
+          void submitLiveTurn({
+            roomId: liveSession.roomId,
+            turnIndex: actions.length,
+            surrender: true,
+            timedOut: true,
+          });
+        }
+        applyAction({ type: 'SURRENDER', side: 'player' });
+        return;
+      }
+
+      set((s) => ({
+        liveSession: s.liveSession
+          ? {
+              ...s.liveSession,
+              turnSecondsLeft: LIVE_TURN_BUDGET_SECONDS,
+              consecutiveTimeouts: nextCount,
+            }
+          : null,
+      }));
+      const fallbackAction: BattleAction =
+        state.sides.player.hand.length > 0
+          ? { type: 'PLAY_CARD', side: 'player', handIndex: 0 }
+          : { type: 'PASS_EMPTY_HAND', side: 'player' };
+      if (!liveSession.isBotFallback && liveSession.roomId) {
+        void submitLiveTurn({
+          roomId: liveSession.roomId,
+          turnIndex: actions.length,
+          cardIndex: 0,
+          timedOut: true,
+        });
+      }
+      applyAction(fallbackAction);
+    },
+    sendLiveEmote(emoteId) {
+      const { liveSession } = get();
+      if (!liveSession) return;
+      const now = Date.now();
+      if (now - liveSession.lastEmoteSentAt < LIVE_EMOTE_COOLDOWN_MS) return;
+      const seq = liveEmoteSeq++;
+      if (!liveSession.emotesMuted) {
+        playSfx('emote', usePlayerStore.getState().save.settings.audioMuted);
+      }
+      liveChannel?.sendEmote(emoteId);
+      set((s) => ({
+        liveSession: s.liveSession
+          ? {
+              ...s.liveSession,
+              lastEmoteSentAt: now,
+              activePlayerEmote: { emoteId, seq },
+            }
+          : null,
+      }));
+      setTimeout(() => {
+        set((s) => ({
+          liveSession:
+            s.liveSession && s.liveSession.activePlayerEmote?.seq === seq
+              ? { ...s.liveSession, activePlayerEmote: null }
+              : s.liveSession,
+        }));
+      }, 2400);
+    },
+    receiveEnemyEmote(emoteId) {
+      const { liveSession } = get();
+      if (!liveSession || liveSession.emotesMuted) return;
+      const seq = liveEmoteSeq++;
+      playSfx('emote', usePlayerStore.getState().save.settings.audioMuted);
+      set((s) => ({
+        liveSession: s.liveSession
+          ? { ...s.liveSession, activeEnemyEmote: { emoteId, seq } }
+          : null,
+      }));
+      setTimeout(() => {
+        set((s) => ({
+          liveSession:
+            s.liveSession && s.liveSession.activeEnemyEmote?.seq === seq
+              ? { ...s.liveSession, activeEnemyEmote: null }
+              : s.liveSession,
+        }));
+      }, 2400);
+    },
+    toggleLiveEmotesMuted() {
+      set((s) => ({
+        liveSession: s.liveSession
+          ? {
+              ...s.liveSession,
+              emotesMuted: !s.liveSession.emotesMuted,
+              activeEnemyEmote: !s.liveSession.emotesMuted ? null : s.liveSession.activeEnemyEmote,
+            }
+          : null,
+      }));
+    },
+    setOpponentDisconnectedSeconds(sec) {
+      set((s) => ({
+        liveSession: s.liveSession
+          ? { ...s.liveSession, opponentDisconnectedSeconds: sec }
+          : null,
+      }));
+    },
+    applyRemoteAction(action) {
+      const { state, liveSession } = get();
+      if (!state || state.winner !== null || !liveSession) return;
+      applyAction(action);
     },
     setSpeed(speed) {
       set({ speed });
+      if (speed === 0 && get().phase === 'playing_events' && get().pendingSkillIntro === null) {
+        if (playbackTimer) {
+          clearTimeout(playbackTimer);
+          playbackTimer = null;
+        }
+        pump();
+      }
     },
     toggleAuto() {
+      if (get().liveSession !== null) return;
       const { auto, phase } = get();
       set({ auto: !auto });
       if (!auto && phase === 'awaiting_player_input') requestAi('player');
@@ -814,18 +1262,30 @@ export const useBattleStore = create<BattleStore>((set, get) => {
       }
     },
     skip() {
-      const { state, setup, seed, eventQueue } = get();
-      if (!state || state.winner !== null) return;
+      if (get().liveSession !== null) return;
+      const { state, setup, seed, eventQueue, phase } = get();
+      if (!state) return;
+      if (state.winner !== null) {
+        if (phase === 'playing_events') {
+          clearTimers();
+          eventQueue.forEach((step) => appendLog(step.event));
+          set({ eventQueue: [], displayState: state, activatingCardId: null, currentEvent: null });
+          nextActor();
+        }
+        return;
+      }
       clearTimers();
       pendingAiRequestId = null;
-      eventQueue.forEach(appendLog);
-      set({ phase: 'skipping', eventQueue: [] });
+      eventQueue.forEach((step) => appendLog(step.event));
+      set({ phase: 'skipping', eventQueue: [], displayState: state, activatingCardId: null });
       const finish = (finalState: BattleState, taken: BattleAction[]): void => {
         const allActions = [...get().actions, ...taken];
         finalizeMatch(finalState, allActions);
         const loc = usePlayerStore.getState().save.settings.locale;
         set((s) => ({
           state: finalState,
+          displayState: finalState,
+          activatingCardId: null,
           actions: allActions,
           log: [...s.log, translate(loc, 'log.matchSkipped')],
           names: collectNames(finalState, s.names),
@@ -862,10 +1322,17 @@ export const useBattleStore = create<BattleStore>((set, get) => {
       w.postMessage({ type: 'SKIP_MATCH', requestId, state, ...params } satisfies AiWorkerRequest);
     },
     surrender() {
-      const { state } = get();
+      const { state, liveSession, actions } = get();
       if (!state || state.winner !== null) return;
       clearTimers();
       pendingAiRequestId = null;
+      if (liveSession && !liveSession.isBotFallback && liveSession.roomId) {
+        void submitLiveTurn({
+          roomId: liveSession.roomId,
+          turnIndex: actions.length,
+          surrender: true,
+        });
+      }
       applyAction({ type: 'SURRENDER', side: 'player' });
     },
     resumeSaved() {
@@ -881,6 +1348,7 @@ export const useBattleStore = create<BattleStore>((set, get) => {
           matchType: snap.matchType ?? 'quick_battle',
           missionId: snap.missionId ?? null,
           pvpDefenderId: snap.pvpDefenderId ?? null,
+          isPvpRematch: snap.isPvpRematch === true,
         },
         snap.replay.playerDeck,
         snap.replay.enemyDeck,
@@ -925,12 +1393,15 @@ export const useBattleStore = create<BattleStore>((set, get) => {
             outcome: 'loss',
             endReason: 'surrender',
             playerPlayedTurns: state.sides.player.playedTurns,
+            isRematch: snap.isPvpRematch === true,
           });
         } else {
           usePlayerStore.getState().recordMatchResult({
             outcome: 'loss',
             endReason: 'surrender',
             playerPlayedTurns: state.sides.player.playedTurns,
+            suppressReward: true,
+            zeroRewardReason: 'training_mode',
           });
         }
       }
@@ -939,18 +1410,22 @@ export const useBattleStore = create<BattleStore>((set, get) => {
     },
     backToSetup() {
       clearTimers();
+      closeLiveChannel();
       pendingAiRequestId = null;
       clearSnapshot();
       set({
         phase: 'idle',
         state: null,
+        displayState: null,
         log: [],
         popups: [],
         eventQueue: [],
         currentEvent: null,
+        activatingCardId: null,
         auto: false,
         pendingSkillIntro: null,
         matchSkillIntroCount: 0,
+        liveSession: null,
       });
     },
   };

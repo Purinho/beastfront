@@ -22,9 +22,9 @@ export function BattleFxOverlay({ event }: Props) {
   const showSkill = event?.type === 'SKILL_ACTIVATED';
   const showAttack = event?.type === 'ATTACK_DECLARED';
   const key = showSkill
-    ? `sk_${event.sourceId}_${event.skillId}`
+    ? `sk_${event.seq}_${event.sourceId}_${event.skillId}`
     : showAttack
-      ? `atk_${event.attackerId}_${event.actualTargetId}`
+      ? `atk_${event.seq}_${event.attackerId}_${event.actualTargetId}`
       : 'none';
 
   const symbol = showSkill ? getSkillIcon(event.skillId) : showAttack ? '⚔' : '';

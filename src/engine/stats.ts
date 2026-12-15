@@ -30,7 +30,7 @@ export function createEmptyStatuses(): CardStatusState {
     crippleAttackPenalty: 0,
     crippleHpPenalty: 0,
     cripplePool: 0,
-    markBonus: 0,
+    curseBonus: 0,
     witherPool: 0,
     absorbRemaining: 0,
     evadeRemaining: 0,

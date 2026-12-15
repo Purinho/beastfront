@@ -13,6 +13,7 @@ import {
   type CampaignMission,
 } from '@/data/campaign';
 import { CARD_CATALOG_BY_ID } from '@/data/cards';
+import { CAMPAIGN_DAILY_REPEAT_LIMIT } from '@/data/economy';
 import { ACTIVE_RELEASE_CONFIG } from '@/data/releaseConfig';
 import { areAllEnabledSkillsSeen } from '@/data/tutorial';
 import { createRegistry } from '@/engine/skills/registry';
@@ -305,7 +306,19 @@ export function CampaignPage({ onNavigate }: Props) {
                   : t('campaign.firstClearRewardTitle')}
               </p>
               {missionCompleted ? (
-                <p className="mt-1 text-[#A8A29E]">{t('campaign.repeatRewardDesc')}</p>
+                <div className="mt-1 space-y-0.5">
+                  <p className="text-[#A8A29E]">{t('campaign.repeatRewardDesc')}</p>
+                  <p className="font-semibold text-[#FDE68A]">
+                    {t('campaign.repeatLimitCounter', {
+                      used:
+                        save.campaignProgress.dailyRepeatsDate ===
+                        new Date().toISOString().slice(0, 10)
+                          ? (save.campaignProgress.dailyRepeatsCount ?? 0)
+                          : 0,
+                      max: CAMPAIGN_DAILY_REPEAT_LIMIT,
+                    })}
+                  </p>
+                </div>
               ) : (
                 <div className="mt-1.5 flex flex-wrap gap-2">
                   <span className="rounded bg-[#292524] px-2 py-1 text-[#FDE68A]">

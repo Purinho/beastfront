@@ -9047,7 +9047,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
  },
  {
   "id": "sw_10",
-  "name": "Klingen-Luchs",
+  "name": "Sturm-Gepard",
   "type": "assault",
   "faction": "stormwing",
   "rarity": "epic",
@@ -13217,7 +13217,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
  },
  {
   "id": "vf_12",
-  "name": "Mal-Hyäne",
+  "name": "Fluch-Hyäne",
   "type": "assault",
   "faction": "venomfang",
   "rarity": "epic",
@@ -13231,7 +13231,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
      "hp": 5,
      "skills": [
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 1
       },
       {
@@ -13246,7 +13246,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
      "hp": 5,
      "skills": [
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 1
       },
       {
@@ -13261,7 +13261,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
      "hp": 6,
      "skills": [
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 1
       },
       {
@@ -13276,7 +13276,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
      "hp": 6,
      "skills": [
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 2
       },
       {
@@ -13291,7 +13291,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
      "hp": 7,
      "skills": [
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 2
       },
       {
@@ -13308,7 +13308,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
      "hp": 7,
      "skills": [
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 2
       },
       {
@@ -13323,7 +13323,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
      "hp": 8,
      "skills": [
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 2
       },
       {
@@ -13338,7 +13338,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
      "hp": 9,
      "skills": [
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 2
       },
       {
@@ -13353,7 +13353,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
      "hp": 9,
      "skills": [
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 2
       },
       {
@@ -13368,7 +13368,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
      "hp": 10,
      "skills": [
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 2
       },
       {
@@ -13385,7 +13385,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
      "hp": 10,
      "skills": [
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 2
       },
       {
@@ -13400,7 +13400,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
      "hp": 10,
      "skills": [
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 3
       },
       {
@@ -13415,7 +13415,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
      "hp": 11,
      "skills": [
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 3
       },
       {
@@ -13430,7 +13430,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
      "hp": 11,
      "skills": [
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 3
       },
       {
@@ -13445,7 +13445,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
      "hp": 12,
      "skills": [
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 3
       },
       {
@@ -13477,7 +13477,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
        "value": 1
       },
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 1
       },
       {
@@ -13498,7 +13498,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
        "value": 1
       },
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 1
       },
       {
@@ -13519,7 +13519,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
        "value": 1
       },
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 1
       },
       {
@@ -13540,7 +13540,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
        "value": 1
       },
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 1
       },
       {
@@ -13561,7 +13561,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
        "value": 1
       },
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 1
       },
       {
@@ -13582,7 +13582,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
        "value": 1
       },
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 1
       },
       {
@@ -13605,7 +13605,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
        "value": 1
       },
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 1
       },
       {
@@ -13626,7 +13626,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
        "value": 1
       },
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 1
       },
       {
@@ -13647,7 +13647,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
        "value": 1
       },
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 1
       },
       {
@@ -13668,7 +13668,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
        "value": 1
       },
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 1
       },
       {
@@ -13689,7 +13689,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
        "value": 1
       },
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 1
       },
       {
@@ -13710,7 +13710,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
        "value": 1
       },
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 2
       },
       {
@@ -13733,7 +13733,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
        "value": 1
       },
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 2
       },
       {
@@ -13754,7 +13754,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
        "value": 1
       },
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 2
       },
       {
@@ -13775,7 +13775,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
        "value": 1
       },
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 2
       },
       {
@@ -13796,7 +13796,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
        "value": 1
       },
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 2
       },
       {
@@ -13817,7 +13817,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
        "value": 1
       },
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 3
       },
       {
@@ -13838,7 +13838,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
        "value": 2
       },
       {
-       "id": "Mark",
+       "id": "Curse",
        "value": 3
       },
       {
@@ -13854,7 +13854,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
  },
  {
   "id": "hh_09",
-  "name": "Fluch-Mantis",
+  "name": "Bann-Mantis",
   "type": "assault",
   "faction": "hollowhive",
   "rarity": "epic",

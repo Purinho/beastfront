@@ -4,6 +4,7 @@ import { verifyPvpReplay } from '@/ai/pvpVerifier';
 import { CARD_CATALOG_BY_ID } from '@/data/cards';
 import { SYSTEM_ARENA_DEFENDERS, type ArenaDefender } from '@/data/pvpSeason';
 import { ACTIVE_RELEASE_CONFIG } from '@/data/releaseConfig';
+import { calculateLiveEloDelta } from '@/engine/livePvp';
 import {
   calculateEloDelta,
   PVP_DAILY_BONUS,
@@ -39,6 +40,8 @@ export interface ArenaStateData {
   schemaVersion: 1;
   rating: number;
   peakRating: number;
+  liveRating: number;
+  livePeakRating: number;
   defenseDeck: DeckDefinition | null;
   dailyWinsDate: string;
   dailyWinsCount: number;
@@ -63,6 +66,8 @@ const arenaStateSchema = z.object({
   schemaVersion: z.literal(1),
   rating: z.number().int().min(PVP_RATING_FLOOR),
   peakRating: z.number().int().min(PVP_RATING_FLOOR),
+  liveRating: z.number().int().min(PVP_RATING_FLOOR).default(PVP_START_RATING),
+  livePeakRating: z.number().int().min(PVP_RATING_FLOOR).default(PVP_START_RATING),
   defenseDeck: deckDefinitionSchema.nullable(),
   dailyWinsDate: z.string(),
   dailyWinsCount: z.number().int().min(0),
@@ -79,6 +84,8 @@ export function createInitialArenaState(): ArenaStateData {
     schemaVersion: 1,
     rating: PVP_START_RATING,
     peakRating: PVP_START_RATING,
+    liveRating: PVP_START_RATING,
+    livePeakRating: PVP_START_RATING,
     defenseDeck: null,
     dailyWinsDate: todayIsoDate(),
     dailyWinsCount: 0,
@@ -133,6 +140,8 @@ export function getMatchedOpponents(arena: ArenaStateData): ArenaDefender[] {
   return chosen.sort((a, b) => a.rating - b.rating);
 }
 
+export type ArenaTab = 'online' | 'friend' | 'async';
+
 export interface PvpOutcomeSummary {
   eloDelta: number;
   newRating: number;
@@ -142,6 +151,8 @@ export interface PvpOutcomeSummary {
 
 interface ArenaStore {
   arena: ArenaStateData;
+  activeTab: ArenaTab;
+  setActiveTab(tab: ArenaTab): void;
   setDefenseDeck(deck: DeckDefinition): { ok: true } | { ok: false; reason: string };
   recordArenaMatchResult(params: {
     defenderId: string;
@@ -151,7 +162,20 @@ interface ArenaStore {
     outcome: 'win' | 'loss' | 'draw';
     endReason: 'commander_defeated' | 'stalemate_limit' | 'surrender';
     playerPlayedTurns: number;
+    isRematch?: boolean;
   }): { reward: MatchRewardSummary; pvp: PvpOutcomeSummary };
+  recordLiveRankedResult(params: {
+    opponentName: string;
+    opponentRating: number;
+    outcome: 'win' | 'loss' | 'draw';
+    endReason?: 'commander_defeated' | 'stalemate_limit' | 'surrender';
+    playerPlayedTurns: number;
+  }): { reward: MatchRewardSummary; pvp: PvpOutcomeSummary };
+  recordLiveFriendResult(params: {
+    outcome: 'win' | 'loss' | 'draw';
+    endReason?: 'commander_defeated' | 'stalemate_limit' | 'surrender';
+    playerPlayedTurns: number;
+  }): MatchRewardSummary;
   resetArena(): void;
 }
 
@@ -162,6 +186,11 @@ export const useArenaStore = create<ArenaStore>((set, get) => {
 
   return {
     arena: loadArenaState(),
+    activeTab: 'online',
+
+    setActiveTab(tab) {
+      set({ activeTab: tab });
+    },
 
     setDefenseDeck(deck) {
       const save = usePlayerStore.getState().save;
@@ -202,6 +231,7 @@ export const useArenaStore = create<ArenaStore>((set, get) => {
       const dailyBonus = eloOutcome === 'win' && prevDailyWins < PVP_DAILY_BONUS_MAX_WINS;
       const bonusGold = dailyBonus ? PVP_DAILY_BONUS.gold : 0;
       const bonusSp = dailyBonus ? PVP_DAILY_BONUS.sp : 0;
+      const suppressRematchLoss = params.isRematch === true && eloOutcome === 'loss';
 
       const reward = usePlayerStore.getState().recordMatchResult({
         outcome: eloOutcome,
@@ -209,6 +239,9 @@ export const useArenaStore = create<ArenaStore>((set, get) => {
         playerPlayedTurns: params.playerPlayedTurns,
         bonusGold,
         bonusSp,
+        ...(suppressRematchLoss
+          ? { suppressReward: true, zeroRewardReason: 'pvp_rematch_loss' as const }
+          : {}),
       });
 
       const elo = calculateEloDelta(arena.rating, params.defenderRating, eloOutcome);
@@ -248,6 +281,66 @@ export const useArenaStore = create<ArenaStore>((set, get) => {
           verified,
         },
       };
+    },
+
+    recordLiveRankedResult(params) {
+      const { arena } = get();
+      const today = todayIsoDate();
+      const prevDailyWins = arena.dailyWinsDate === today ? arena.dailyWinsCount : 0;
+      const eloOutcome: 'win' | 'loss' = params.outcome === 'win' ? 'win' : 'loss';
+      const dailyBonus = eloOutcome === 'win' && prevDailyWins < PVP_DAILY_BONUS_MAX_WINS;
+      const bonusGold = dailyBonus ? PVP_DAILY_BONUS.gold : 0;
+      const bonusSp = dailyBonus ? PVP_DAILY_BONUS.sp : 0;
+
+      const reward = usePlayerStore.getState().recordMatchResult({
+        outcome: eloOutcome,
+        endReason: params.endReason ?? 'commander_defeated',
+        playerPlayedTurns: params.playerPlayedTurns,
+        bonusGold,
+        bonusSp,
+      });
+
+      const elo = calculateLiveEloDelta(arena.liveRating, params.opponentRating, eloOutcome);
+      const record: ArenaMatchRecord = {
+        id: `live_${Date.now()}`,
+        defenderId: 'live_ranked',
+        defenderName: params.opponentName,
+        defenderRating: params.opponentRating,
+        outcome: eloOutcome,
+        eloDelta: elo.delta,
+        newRating: elo.newRating,
+        verified: true,
+        dailyBonus,
+        playedAt: new Date().toISOString(),
+      };
+
+      commit({
+        ...arena,
+        liveRating: elo.newRating,
+        livePeakRating: Math.max(arena.livePeakRating, elo.newRating),
+        dailyWinsDate: today,
+        dailyWinsCount: prevDailyWins + (eloOutcome === 'win' ? 1 : 0),
+        history: [record, ...arena.history].slice(0, 20),
+      });
+
+      return {
+        reward,
+        pvp: {
+          eloDelta: elo.delta,
+          newRating: elo.newRating,
+          dailyBonus,
+          verified: true,
+        },
+      };
+    },
+
+    recordLiveFriendResult(params) {
+      const outcome: 'win' | 'loss' = params.outcome === 'win' ? 'win' : 'loss';
+      return usePlayerStore.getState().recordMatchResult({
+        outcome,
+        endReason: params.endReason ?? 'commander_defeated',
+        playerPlayedTurns: params.playerPlayedTurns,
+      });
     },
 
     resetArena() {

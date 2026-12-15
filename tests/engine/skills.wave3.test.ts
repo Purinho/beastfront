@@ -213,14 +213,14 @@ describe('wave-3 skills', () => {
     expect([atkAfter.maxHp, atkAfter.currentHp]).toEqual([11, 11]);
   });
 
-  it('Mark adds permanent damage bonus on surviving assault', () => {
+  it('Curse adds permanent damage bonus on surviving assault', () => {
     const s = setup();
-    makeUnit(s, 'player', 2, 10, [{ id: 'Mark', value: 2 }]);
+    makeUnit(s, 'player', 2, 10, [{ id: 'Curse', value: 2 }]);
     makeUnit(s, 'enemy', 0, 10, []);
     const r1 = pass(s, 'player');
-    expect(r1.state.sides.enemy.assaults[0]!.statuses.markBonus).toBe(2);
+    expect(r1.state.sides.enemy.assaults[0]!.statuses.curseBonus).toBe(2);
     const r2 = pass(r1.state, 'enemy');
-    const r3 = pass(r2.state, 'player'); // Second attack deals 2 + 2 Mark = 4!
+    const r3 = pass(r2.state, 'player'); // Second attack deals 2 + 2 Curse = 4!
     expect(r3.state.sides.enemy.assaults[0]!.currentHp).toBe(4);
   });
 

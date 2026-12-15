@@ -20,7 +20,7 @@ Jede Tierart ist eindeutig **genau einer Hauptfraktion** zugeordnet (keine Art-K
 | :---: | --- | :---: | --- | --- | --- |
 | 1 | **Eisenbau** (`ironburrow`) ★ | 1 | Panzerung, Schutz, Heilung, lange Kämpfe | `Armor`, `Heal`, `Ward`, `Wall`, `Counter`, `Barrier` | **Dachse, Bären, Schildkröten, Biber**; Granit-Palisaden (`Wall`), Bastions-Schreine, Zitadellen |
 | 2 | **Sturmschwinge** (`stormwing`) ★ | 1 | Niedriger Delay (`0–1`), hoher Burst, Rüstungsbruch | `Strike`, `Pierce`, `Inspire`, `Raze`, `Frenzy`, `Cleave`, `Barrage` | **Falken, Füchse, Wiesel, Luchse, Adler, Greife**; Wind-Spähtürme, Belagerungs-Katapulte |
-| 3 | **Giftzahn-Klan** (`venomfang`) ★ | 1 | Lebensraub, Risiko-Skalierung, Gift, Konter | `Feast`, `Poison`, `Counter`, `Berserk`, `Venom`, `Mark` | **Vipern/Kobras, Wildschweine/Keiler, Wölfe, Skorpione, Hyänen, Mantikoren, Basilisken**; Sumpf-Totems, Dornenwälle (`Wall`) |
+| 3 | **Giftzahn-Klan** (`venomfang`) ★ | 1 | Lebensraub, Risiko-Skalierung, Gift, Konter | `Feast`, `Poison`, `Counter`, `Berserk`, `Venom`, `Curse` | **Vipern/Kobras, Wildschweine/Keiler, Wölfe, Skorpione, Hyänen, Mantikoren, Basilisken**; Sumpf-Totems, Dornenwälle (`Wall`) |
 | 4 | **Tiefschwarm** (`hollowhive`) | 2 | Debuffs, Aktivierungs-Block, Rüstungsbruch, Schwarm | `Enfeeble`, `Weaken`, `Snare`, `Acid`, `Silence`, `Sap`, `Wither` | **Käfer/Skarabäen, Spinnen/Taranteln, Krähen, Motten, Mantis**; Chitin-Nestwälle (`Wall`), Sporen-Pilze |
 | 5 | **Sonnenhain** (`suncrest`) | 2 | Fraktions-Synergie, Nachbar-Support, Schutz | `Inspire suncrest`, `Heal suncrest`, `Ward suncrest`, `Mend`, `Pack`, `Defiance`, `Fortify`, `Vengeance` | **Elche, Wisente, Eulen, Kraniche**; Sonnen-Obelisken, Runenbaum-Wächter (`Wall`) |
 | 6 | **Urgeister** (`primordial`) | 3 | **Wildcard** — zählt für **jeden** `factionFilter` als gültiges Ziel | `Harmony`, `Unleash`, `Absorb`, `Reflect`, `Empower`, `Summon` | **Mythische Tiergeister & Chimären** (*Kirin, Behemoth, Chimäre, Phönix, Leviathan*); Runen-Monolithen |
@@ -79,7 +79,7 @@ Die vollständige **38-Skill-Matrix** umfasst **`11` Welle-1-Starter-Skills**, *
 | **`Cleave X`** | 2 | Fügt nach Angriff auf gegnerischen Assault (auch bei `0` Schaden) beiden direkten Nachbarn `X` Schaden zu (nach `Vengeance`; ignoriert `Armor` & `Evade`) | `onAttack` |
 | **`Frenzy [C]`** | 2 | Komplette zweite Aktivierung + zweiter Angriff mit Cooldown `C` | `onActivate` |
 | **`Defiance X` / `Pack X`** | 2 | Bedingter permanenter Attack-Buff bei erstem Aktivieren (`Defiance`) bzw. Fraktions-Angriffsbonus (`Pack`, inkl. `primordial`) | `onTurnStart` / `onAttack` |
-| **`Harmony`, `Unleash`, `Vengeance`, `Summon`, `Empower`, `Silence`, `Wither`, `Sap`, `Mark`, `Venom`** | 3 | Experten-Mechaniken inkl. `On Play:`/`On Death:`-Trigger — volle Semantik in [09-skill-spezifikation.md](./09-skill-spezifikation.md) | Diverse |
+| **`Harmony`, `Unleash`, `Vengeance`, `Summon`, `Empower`, `Silence`, `Wither`, `Sap`, `Curse`, `Venom`** | 3 | Experten-Mechaniken inkl. `On Play:`/`On Death:`-Trigger — volle Semantik in [09-skill-spezifikation.md](./09-skill-spezifikation.md) | Diverse |
 
 ### 2.3 Verbindliche Targeting-Regeln (`F3.4`)
 - **TU Smart-Random Targeting via Seeded PRNG (`Mulberry32`):** Alle zufälligen Zielwahlen laufen über den serialisierbaren `BattleState.rngState` (100% reproduzierbar für Tests, Replays und Monte-Carlo-KI).

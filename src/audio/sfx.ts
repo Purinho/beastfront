@@ -7,7 +7,12 @@ export type SfxKind =
   | 'destroy'
   | 'victory'
   | 'defeat'
-  | 'reveal';
+  | 'reveal'
+  | 'packRip'
+  | 'epicReveal'
+  | 'legendaryFanfare'
+  | 'tick'
+  | 'emote';
 
 let audioCtx: AudioContext | null = null;
 
@@ -54,6 +59,20 @@ const SFX_PATTERNS: Readonly<Record<SfxKind, readonly ToneSpec[]>> = {
     { freq: 587.33, duration: 0.08, type: 'triangle', gain: 0.05 },
     { freq: 880, duration: 0.14, type: 'triangle', gain: 0.05, delay: 0.06 },
   ],
+  packRip: [
+    { freq: 180, endFreq: 760, duration: 0.14, type: 'sawtooth', gain: 0.045 },
+    { freq: 420, endFreq: 980, duration: 0.12, type: 'triangle', gain: 0.045, delay: 0.08 },
+  ],
+  epicReveal: [
+    { freq: 523.25, duration: 0.1, type: 'triangle', gain: 0.055 },
+    { freq: 783.99, duration: 0.16, type: 'sine', gain: 0.06, delay: 0.07 },
+  ],
+  legendaryFanfare: [
+    { freq: 523.25, duration: 0.09, type: 'triangle', gain: 0.06 },
+    { freq: 659.25, duration: 0.09, type: 'triangle', gain: 0.06, delay: 0.08 },
+    { freq: 783.99, duration: 0.1, type: 'triangle', gain: 0.065, delay: 0.16 },
+    { freq: 1046.5, duration: 0.24, type: 'sine', gain: 0.075, delay: 0.25 },
+  ],
   victory: [
     { freq: 523.25, duration: 0.1, type: 'triangle', gain: 0.06 },
     { freq: 659.25, duration: 0.1, type: 'triangle', gain: 0.06, delay: 0.09 },
@@ -62,6 +81,10 @@ const SFX_PATTERNS: Readonly<Record<SfxKind, readonly ToneSpec[]>> = {
   defeat: [
     { freq: 311.13, duration: 0.14, type: 'sawtooth', gain: 0.045 },
     { freq: 233.08, duration: 0.24, type: 'sawtooth', gain: 0.045, delay: 0.13 },
+  ],
+  tick: [{ freq: 880, endFreq: 640, duration: 0.045, type: 'triangle', gain: 0.035 }],
+  emote: [
+    { freq: 520, endFreq: 780, duration: 0.065, type: 'sine', gain: 0.045 },
   ],
 };
 

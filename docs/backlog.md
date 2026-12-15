@@ -1,0 +1,5 @@
+- nach sieg oder niederlage sollte mann besser ins lager gehen können statt zu deck bearbeiten
+- im deckbau ist der button "mit diesem deck spielen" unnötig, man will ja nicht dieses deck im trainingsplatz testen, sondern meistens eher kampagne oder kolosseum spielen -> besser ist, man geht von dort zum lager (den button gibts aber schon)
+- beim Aufwerten sieht man nicht, wie sich die Skill-Werte verändern, sondern nur, wie sich Schaden/HP durch den Upgrade ändern
+- nach dem Öffnen eines Boosters steht da nicht "Zum Deck", sondern "Zur Sammlung"; die Texte sollen überall einheitlich sein
+- können wir die Bildgenerierung noch weiter optimieren (z.B. nicht 4 Bilder pro Batch sondern mehr, und das Zuschneide-Skript anpassen), um mehr lowres-Bilder zu erhalten, die dann zu einem späteren Zeitpunkt in HighRes neu generiert werden?

@@ -31,10 +31,13 @@ export interface CardFrameStatuses {
   sap?: number;
   wither?: number;
   cripple?: number;
-  mark?: number;
+  curse?: number;
   evade?: number;
+  evadeMax?: number | undefined;
   absorb?: number;
+  absorbMax?: number | undefined;
   reflect?: number;
+  reflectMax?: number | undefined;
 }
 
 export interface CardFrameProps {
@@ -129,6 +132,7 @@ export function CardFrame({
   const rarityStyle = RARITY_FRAME[rarity];
   const isFieldOnly = size === 'field';
   const isCompact = size === 'field' || size === 'hand' || size === 'commander';
+  const wrapName = size === 'detail' || size === 'shop';
   const hpPct = maxHp > 0 ? Math.max(0, Math.min(100, Math.round((hp / maxHp) * 100))) : 0;
 
   const atkColor =
@@ -154,7 +158,7 @@ export function CardFrame({
   const sap = statuses?.sap ?? 0;
   const wither = statuses?.wither ?? 0;
   const cripple = statuses?.cripple ?? 0;
-  const mark = statuses?.mark ?? 0;
+  const curse = statuses?.curse ?? 0;
   const evade = statuses?.evade ?? 0;
   const absorb = statuses?.absorb ?? 0;
   const reflect = statuses?.reflect ?? 0;
@@ -176,10 +180,12 @@ export function CardFrame({
   if (sap > 0) statusPills.push({ key: 'sap', label: `▼${sap}`, title: `${statusName('sap')} -${sap}`, cls: 'bg-[#52525B]/95 text-[#E4E4E7]' });
   if (wither > 0) statusPills.push({ key: 'wither', label: `🥀${wither}`, title: `${statusName('wither')} ${wither}`, cls: 'bg-[#78350F]/95 text-[#FEF3C7]' });
   if (cripple > 0) statusPills.push({ key: 'cripple', label: `🩹${cripple}`, title: `${statusName('cripple')} ${cripple}`, cls: 'bg-[#9F1239]/95 text-[#FFE4E6]' });
-  if (mark > 0) statusPills.push({ key: 'mark', label: `🎯${mark}`, title: `${statusName('mark')} +${mark}`, cls: 'bg-[#B91C1C]/95 text-[#FEE2E2]' });
-  if (evade > 0) statusPills.push({ key: 'evade', label: `💨${evade}`, title: `${skillName('Evade')} ${evade}`, cls: 'bg-[#0F766E]/95 text-[#CCFBF1]' });
-  if (absorb > 0) statusPills.push({ key: 'absorb', label: `💠${absorb}`, title: `${skillName('Absorb')} ${absorb}`, cls: 'bg-[#0369A1]/95 text-[#E0F2FE]' });
-  if (reflect > 0) statusPills.push({ key: 'reflect', label: `🪞${reflect}`, title: `${skillName('Reflect')} ${reflect}`, cls: 'bg-[#4338CA]/95 text-[#E0E7FF]' });
+  if (curse > 0) statusPills.push({ key: 'curse', label: `🎯${curse}`, title: `${statusName('curse')} +${curse}`, cls: 'bg-[#B91C1C]/95 text-[#FEE2E2]' });
+  const poolFraction = (cur: number, max?: number): string =>
+    max !== undefined && max > 0 ? `${cur}/${max}` : String(cur);
+  if (evade > 0) statusPills.push({ key: 'evade', label: `💨${evade}`, title: `${skillName('Evade')} ${poolFraction(evade, statuses?.evadeMax)}`, cls: 'bg-[#0F766E]/95 text-[#CCFBF1]' });
+  if (absorb > 0) statusPills.push({ key: 'absorb', label: `💠${absorb}`, title: `${skillName('Absorb')} ${poolFraction(absorb, statuses?.absorbMax)}`, cls: 'bg-[#0369A1]/95 text-[#E0F2FE]' });
+  if (reflect > 0) statusPills.push({ key: 'reflect', label: `🪞${reflect}`, title: `${skillName('Reflect')} ${poolFraction(reflect, statuses?.reflectMax)}`, cls: 'bg-[#4338CA]/95 text-[#E0E7FF]' });
 
   return (
     <div
@@ -239,7 +245,12 @@ export function CardFrame({
               <FactionEmblem faction={faction} size={isCompact ? 13 : 16} />
             </span>
             {!isFieldOnly && (
-              <span className="truncate font-bold text-[#F5F5F4] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+              <span
+                className={
+                  'font-bold text-[#F5F5F4] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] ' +
+                  (wrapName ? 'line-clamp-2 break-words text-[11px] leading-tight' : 'truncate')
+                }
+              >
                 {displayName}
               </span>
             )}

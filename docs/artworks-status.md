@@ -1,4 +1,4 @@
-[← Zurück zur Übersicht](./README.md) | **Stand:** 2026-12-13
+[← Zurück zur Übersicht](./README.md) | **Stand:** 2026-12-14
 
 # Artwork-Review-Tracker (76/76 Karten-Ziel)
 
@@ -16,7 +16,7 @@ Dieses Dokument verfolgt den Erzeugungs- und Qualitäts-Status aller **76 Karten
 
 ## Aktuelle Bilanz
 
-- **Gesamt:** `44 / 76` vorhanden (`36` `hd-unreviewed`, `8` `grid-draft`, `32` `missing`) *(wird laufend aktualisiert — alle `9/9` Commander, `15/15` Eisenbau und `15/15` Sturmschwinge fertig; offen: `vf_06`, `vf_09`, `vf_11`, `vf_13`, `hh_01`–`hh_10`, `sc_01`–`sc_10`, `pm_01`–`pm_06`, `tok_spark`, `tok_larva`)*
+- **Gesamt:** `43 / 76` aktiv (`35` `hd-unreviewed`, `8` `grid-draft`, `1` `rework-hd`, `32` `missing`) *(alle `9/9` Commander, `15/15` Eisenbau und `14/15` Sturmschwinge aktiv; `sw_10` für Sturm-Gepard zur Neugenerierung vorgemerkt; offen: `sw_10` [rework-hd], `vf_06`, `vf_09`, `vf_11`, `vf_13`, `hh_01`–`hh_10`, `sc_01`–`sc_10`, `pm_01`–`pm_06`, `tok_spark`, `tok_larva`)*
 
 ## Vollständige Liste (76 Karten)
 
@@ -53,7 +53,7 @@ Dieses Dokument verfolgt den Erzeugungs- und Qualitäts-Status aller **76 Karten
 | `sw_07` | Donner-Schwinge | stormwing | assault | `hd-unreviewed` | `864x1152` | |
 | `sw_08` | Himmelsfürst-Greif | stormwing | assault | `hd-unreviewed` | `864x1152` | |
 | `sw_09` | Orkan-Falke | stormwing | assault | `hd-unreviewed` | `864x1152` | |
-| `sw_10` | Klingen-Luchs | stormwing | assault | `hd-unreviewed` | `864x1152` | |
+| `sw_10` | Sturm-Gepard | stormwing | assault | `rework-hd` | `864x1152` | Priorität 1: Neu als Sturm-Gepard (Storm Cheetah, B3) |
 | `sw_11` | Donnersturm-Adler | stormwing | assault | `hd-unreviewed` | `864x1152` | |
 | `sw_12` | Mörser-Schwinge | stormwing | assault | `hd-unreviewed` | `864x1152` | |
 | `sw_13` | Sturm-Felsadler | stormwing | assault | `hd-unreviewed` | `864x1152` | |
@@ -68,7 +68,7 @@ Dieses Dokument verfolgt den Erzeugungs- und Qualitäts-Status aller **76 Karten
 | `vf_09` | Tollwut-Keiler | venomfang | assault | `missing` | `-` | |
 | `vf_10` | Säure-Kobra | venomfang | assault | `hd-unreviewed` | `864x1152` | |
 | `vf_11` | Blutzahn-Alpha | venomfang | assault | `missing` | `-` | |
-| `vf_12` | Mal-Hyäne | venomfang | assault | `hd-unreviewed` | `864x1152` | |
+| `vf_12` | Fluch-Hyäne | venomfang | assault | `hd-unreviewed` | `864x1152` | |
 | `vf_13` | Gift-Basilisk | venomfang | assault | `missing` | `-` | |
 | `hh_01` | Schwarm-Krähe | hollowhive | assault | `missing` | `-` | |
 | `hh_02` | Aschen-Motte | hollowhive | assault | `missing` | `-` | |
@@ -78,7 +78,7 @@ Dieses Dokument verfolgt den Erzeugungs- und Qualitäts-Status aller **76 Karten
 | `hh_06` | Säure-Skarabäus | hollowhive | assault | `missing` | `-` | |
 | `hh_07` | Nebel-Krähe | hollowhive | assault | `missing` | `-` | |
 | `hh_08` | Grab-Tarantel | hollowhive | assault | `missing` | `-` | |
-| `hh_09` | Fluch-Mantis | hollowhive | assault | `missing` | `-` | |
+| `hh_09` | Bann-Mantis | hollowhive | assault | `missing` | `-` | |
 | `hh_10` | Seuchen-Königin | hollowhive | assault | `missing` | `-` | |
 | `sc_01` | Morgentau-Kranich | suncrest | assault | `missing` | `-` | |
 | `sc_02` | Lichtungs-Eule | suncrest | assault | `missing` | `-` | |

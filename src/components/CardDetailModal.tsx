@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CARD_CATALOG_BY_ID } from '@/data/cards';
-import { effectiveAttack, hasSkill, sumAmounts } from '@/engine/stats';
+import { effectiveAttack, hasSkill, skillValue, sumAmounts } from '@/engine/stats';
 import type { BattleCardInstance } from '@/engine/types';
 import { useI18n } from '@/i18n/useI18n';
 import { CardFrame } from './CardFrame';
@@ -16,7 +16,7 @@ interface Props {
 }
 
 export function CardDetailModal({ card, turnNumber, canPlay, onPlay, onClose }: Props) {
-  const { locale, t, factionName, skillDescription, statusName, skillName } = useI18n();
+  const { locale, t, cardName, factionName, skillDescription, statusName, skillName } = useI18n();
   const [focusedSkillIdx, setFocusedSkillIdx] = useState<number>(0);
 
   const rarity = CARD_CATALOG_BY_ID[card.definitionId]?.rarity ?? 'common';
@@ -56,10 +56,17 @@ export function CardDetailModal({ card, turnNumber, canPlay, onPlay, onClose }: 
   if (st.crippleAttackPenalty > 0 || st.crippleHpPenalty > 0) {
     activeStatusLines.push(`${statusName('cripple')}: -${st.crippleAttackPenalty}/-${st.crippleHpPenalty}`);
   }
-  if (st.markBonus > 0) activeStatusLines.push(`${statusName('mark')}: +${st.markBonus}`);
-  if (st.evadeRemaining > 0) activeStatusLines.push(`${skillName('Evade')}: ${st.evadeRemaining}`);
-  if (st.absorbRemaining > 0) activeStatusLines.push(`${skillName('Absorb')}: ${st.absorbRemaining}`);
-  if (st.reflectRemaining > 0) activeStatusLines.push(`${skillName('Reflect')}: ${st.reflectRemaining}`);
+  if (st.curseBonus > 0) activeStatusLines.push(`${statusName('curse')}: +${st.curseBonus}`);
+  const evadeMax = skillValue(card, 'Evade');
+  const absorbMax = skillValue(card, 'Absorb');
+  const reflectMax = skillValue(card, 'Reflect');
+  const formatPool = (name: string, current: number, max: number): string =>
+    max > 0
+      ? t('cardModal.shieldRemaining', { skill: name, current, max })
+      : `${name}: ${current}`;
+  if (st.evadeRemaining > 0) activeStatusLines.push(formatPool(skillName('Evade'), st.evadeRemaining, evadeMax));
+  if (st.absorbRemaining > 0) activeStatusLines.push(formatPool(skillName('Absorb'), st.absorbRemaining, absorbMax));
+  if (st.reflectRemaining > 0) activeStatusLines.push(formatPool(skillName('Reflect'), st.reflectRemaining, reflectMax));
 
   const focusedSkill = card.skills[focusedSkillIdx] ?? card.skills[0];
 
@@ -70,14 +77,19 @@ export function CardDetailModal({ card, turnNumber, canPlay, onPlay, onClose }: 
     >
       <aside
         onClick={(e) => e.stopPropagation()}
-        className="adventure-panel flex max-h-[92dvh] w-full max-w-[540px] flex-col gap-2 overflow-hidden rounded-2xl border-2 p-2.5 text-xs shadow-2xl tall-landscape:p-3.5"
+        className="adventure-panel flex max-h-[92dvh] w-full max-w-[580px] tall-landscape:max-w-[620px] flex-col gap-2 overflow-hidden rounded-2xl border-2 p-2.5 text-xs shadow-2xl tall-landscape:p-3.5"
       >
         {/* Top bar */}
-        <div className="flex shrink-0 items-center justify-between gap-2">
-          <span className="truncate text-[11px] font-bold text-[#FDE68A]">
-            {typeLabel} · {factionName(card.faction)}
-            {card.currentDelay > 0 ? ` · ⏳ ${card.currentDelay}` : ''}
-          </span>
+        <div className="flex shrink-0 items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="break-words text-sm font-extrabold leading-snug text-[#FDE68A] tall-landscape:text-base">
+              {cardName(card.definitionId, card.name)}
+            </h2>
+            <p className="text-[11px] font-semibold text-[#D6D3D1]">
+              {typeLabel} · {factionName(card.faction)}
+              {card.currentDelay > 0 ? ` · ⏳ ${card.currentDelay}` : ''}
+            </p>
+          </div>
           <button
             type="button"
             onClick={onClose}
@@ -121,10 +133,13 @@ export function CardDetailModal({ card, turnNumber, canPlay, onPlay, onClose }: 
                 sap,
                 wither: st.witherPool,
                 cripple: Math.max(st.crippleAttackPenalty, st.crippleHpPenalty),
-                mark: st.markBonus,
+                curse: st.curseBonus,
                 evade: st.evadeRemaining,
+                evadeMax,
                 absorb: st.absorbRemaining,
+                absorbMax,
                 reflect: st.reflectRemaining,
+                reflectMax,
               }}
               size="detail"
             />

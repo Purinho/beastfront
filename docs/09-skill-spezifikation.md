@@ -110,7 +110,7 @@ Jede zeitbegrenzte Status-Instanz speichert den globalen Zugindex `expiresAfterT
 | `Acid` | *(Flag-basiert)* | Höchster Wert überschreibt (`Math.max(old, X)`). Endet am Ende eines eigenen Zuges mit `!hasAttackedThisTurn`. |
 | `Stasis` *(Backlog)* | *(Event-basiert)* | Endet, sobald die geschützte Karte aktiviert. |
 | `Poison` | *(Decay)* | Stackbar; am eigenen Zugende Schaden + `Math.floor(poison / 2)`. |
-| `Wither`, `Cripple`, `Mark` | Permanent | Bleiben dauerhaft auf der Instanz (`Wither` baut sich 1:1 bei blockierter Heilung/Max-HP ab). |
+| `Wither`, `Cripple`, `Curse` | Permanent | Bleiben dauerhaft auf der Instanz (`Wither` baut sich 1:1 bei blockierter Heilung/Max-HP ab). |
 
 **Cooldown-Semantik (`Snare C`, `Frenzy C`):**
 - Bei erfolgreicher Auslösung wird `skillCooldowns[id] = C` gesetzt (bei `Snare`: auch wenn das Ziel mit `Evade` ausgewichen ist; **nicht**, wenn kein gültiges Ziel vorhanden war).
@@ -135,14 +135,14 @@ Jede zeitbegrenzte Status-Instanz speichert den globalen Zugindex `expiresAfterT
   `effectiveProtection = Math.max(0, totalProtection - acidDebuff - pierce)`
   *(Bei Skill-Schaden gilt `armor = 0, pierce = 0`; bei `Unleash` gilt `effectiveProtection = 0`, jedoch wirkt `Absorb` weiterhin!)*
 - **Finaler Angriffsschaden (`finalDamage`):**
-  `finalDamage = Math.max(0, effectiveAttack + extraAttackDamage + sum(enfeeble) + markBonus - effectiveProtection)`
+  `finalDamage = Math.max(0, effectiveAttack + extraAttackDamage + sum(enfeeble) + curseBonus - effectiveProtection)`
 
 #### Klare Abgrenzung: `0-Attack` vs. `0-Damage`
 
 | Fall | Bedingung | Findet Angriff statt? | Trigger, die AUSLÖSEN | Trigger, die NICHT auslösen |
 | --- | --- | :---: | --- | --- |
-| **`0-Attack`** | `effectiveAttack <= 0` | **Nein** (`hasAttackedThisTurn = false` → `Acid` baut sich am Zugende ab) | Nur Phase-3c(i)-Activation-Skills (z. B. `Strike`, `Heal`) | `ATTACK_DECLARED`, `Cripple`, `Counter`, `Barrier`, `Poison`, `Acid`, `Feast`, `Berserk`, `Venom`, `Cleave`, `Mark`, `Frenzy` |
-| **`0-Damage`** | `effectiveAttack > 0`, `finalDamage === 0` | **Ja** (`hasAttackedThisTurn = true`) | `ATTACK_DECLARED`, `DAMAGE_DEALT (0)`, `Cripple`, `Counter`, defensives `Poison`, `Acid` *(`F9.2`)*, `Cleave`, `Mark`, `Frenzy` | `Barrier` (reaktiv), `Feast`, `Berserk`, `Venom`-Giftapplikation |
+| **`0-Attack`** | `effectiveAttack <= 0` | **Nein** (`hasAttackedThisTurn = false` → `Acid` baut sich am Zugende ab) | Nur Phase-3c(i)-Activation-Skills (z. B. `Strike`, `Heal`) | `ATTACK_DECLARED`, `Cripple`, `Counter`, `Barrier`, `Poison`, `Acid`, `Feast`, `Berserk`, `Venom`, `Cleave`, `Curse`, `Frenzy` |
+| **`0-Damage`** | `effectiveAttack > 0`, `finalDamage === 0` | **Ja** (`hasAttackedThisTurn = true`) | `ATTACK_DECLARED`, `DAMAGE_DEALT (0)`, `Cripple`, `Counter`, defensives `Poison`, `Acid` *(`F9.2`)*, `Cleave`, `Curse`, `Frenzy` | `Barrier` (reaktiv), `Feast`, `Berserk`, `Venom`-Giftapplikation |
 
 #### Exakte 9-Schritt-Angriffs- & Reaktions-Pipeline (bei `effectiveAttack > 0`)
 **Vorbereitung (Pre-Attack-Snapshot):**
@@ -164,7 +164,7 @@ Jede zeitbegrenzte Status-Instanz speichert den globalen Zugindex `expiresAfterT
 7. **`Acid X` (Verteidiger):** Lebt der Angreifer noch, setzt `attacker.acidDebuff = Math.max(attacker.acidDebuff, X)` (`STATUS_APPLIED` — triggert gemäß `F9.2` bei jedem Angriff mit `effectiveAttack > 0`, auch bei `finalDamage === 0`).
 8. **Nach-Angriffs-Trigger des Angreifers gegen Assaults (nur wenn Ziel ein Assault war — NICHT gegen Commander oder `Wall`! — und Angreifer noch lebt; auch bei `finalDamage === 0`):**
    - **`Cleave X`:** Fügt den vorab gesicherten Nachbarn `leftNeighborId` und `rightNeighborId` (sofern jeweils noch lebend, L→R) Skill-Schaden `raw = X + neighbor.enfeeble` zu (ignoriert `Armor` & `Evade`; reduziert durch `Ward`/`Barrier`/`Absorb`; `DAMAGE_DEALT`, `cause: 'cleave'`). Sterben 1 oder 2 Nachbarn, erfolgt eine gebündelte atomare Death-Resolution.
-   - **`Mark X`:** Lebt das ursprüngliche Ziel-Assault noch, erhält es permanent `markBonus += X` (`STATUS_APPLIED`).
+   - **`Curse X`:** Lebt das ursprüngliche Ziel-Assault noch, erhält es permanent `curseBonus += X` (`STATUS_APPLIED`).
 9. **`Frenzy C`:** Lebt der Angreifer noch, ist nicht gejammt, hat angegriffen (`effectiveAttack > 0`) und steht `skillCooldowns['Frenzy'] === 0`: setze `skillCooldowns['Frenzy'] = C` und führe exakt einen zweiten Zyklus **(i) Activation-Skills → (ii) Angriff → (iii) Reaktionen (ohne erneutes `Frenzy`, `Defiance` oder bereits verbrauchtes `Summon`)** aus.
 
 ---
@@ -211,7 +211,7 @@ Jede zeitbegrenzte Status-Instanz speichert den globalen Zugindex `expiresAfterT
   - Sofort aktiv ab Ausspielen (**auch bei `currentDelay > 0`**).
   - Bei mehreren lebenden `Wall`-Structures fängt stets die **am weitesten links stehende lebende `Wall`** den Commander-Angriff ab (`ATTACK_DECLARED` mit `redirectedByWall: true`).
   - Lenkt **nur** direkte Assault-Angriffe gegen den Commander um — **nicht** `Strike`, `Raze` oder `Barrage` (`Raze`/`Barrage` treffen alle gegnerischen Structures gleichberechtigt zufällig).
-  - Gegen eine `Wall`-Structure lösen `Feast`, `Cleave` und `Mark` **nicht** aus; `Berserk` sowie defensive `onAttacked`-Skills auf der `Wall` selbst (z. B. `Poison` auf `hh_03`) lösen hingegen regulär aus.
+  - Gegen eine `Wall`-Structure lösen `Feast`, `Cleave` und `Curse` **nicht** aus; `Berserk` sowie defensive `onAttacked`-Skills auf der `Wall` selbst (z. B. `Poison` auf `hh_03`) lösen hingegen regulär aus.
 - **`Summon`:** Einmalig je Karteninstanz (`summonUsed = true`, auch bei `Frenzy` nicht wiederholt). Beschwört Token ganz rechts (mit `fusionTier` des Beschwörers gemäß `F10.1`, gedrucktem `Delay` und `summonedThisTurn = true`, gedeckelt bei max. `10` eigenen Assaults gemäß `F2.9`; handelt niemals rückwirkend in derselben Phase; löst kein `On Play:` aus; löst bei eigenem Tod regulär `Vengeance` aus).
 - **BGE-Hook-Zeitpunkte (`BattleConfig.bges[]`):**
   1. `onMatchStart` / `onCardSpawn` (beim Matchstart bzw. nach Ausspielen/Beschwören vor `On Play`).
@@ -276,7 +276,7 @@ Jede zeitbegrenzte Status-Instanz speichert den globalen Zugindex `expiresAfterT
 | **`Wither X`** | Im eigenen Upkeep (`delay === 0 && !isSnared`) dauerhaft auf direkt gegenüberliegendes gegnerisches Assault: blockiert Heilung & neue Max-HP-Zuwächse 1:1 (stackt, baut sich ab, greift **vor `Cripple`**; kein `Evade`/`Reflect`). |
 | **`Sap X`** | Im eigenen Upkeep (`delay === 0 && !isSnared`) auf direkt gegenüberliegendes gegnerisches Assault: reduziert Parameter `X` dessen numerischer Aktivierungs-Skills bis `expiresAfterTurn = currentTurn + 1` (bei `0` Fehlschlag; kein `Evade`/`Reflect`). |
 | **`Cripple X`** | **Vor erlittenem Angriff** (`Before being attacked`): erhöht dauerhaft `crippleAttackPenalty += X` und `crippleHpPenalty += X` auf dem Angreifer; reduziert bestehende & künftige permanente Boni (nie unter `baseAttack`/`baseMaxHp`), stackt. |
-| **`Mark X`** | Nach Angriff auf gegnerisches **Assault** (nie Commander/`Wall`; auch bei `0` Schaden, wenn Ziel überlebt): permanent `markBonus += X` (erhöht künftigen Angriffsschaden aller Einheiten); stackt. |
+| **`Curse X`** | Nach Angriff auf gegnerisches **Assault** (nie Commander/`Wall`; auch bei `0` Schaden, wenn Ziel überlebt): permanent `curseBonus += X` (erhöht künftigen Angriffsschaden aller Einheiten); stackt. |
 | **`Barrage X`** | Fügt zufälliger gegnerischer Structure `X` Skill-Schaden zu (`Wall` lenkt nicht um); existieren `0` gegnerische Structures, fügt es einem zufälligen gegnerischen Assault `Math.ceil(X / 2)` Skill-Schaden zu (evade-/paybackbar). |
 | **`Venom X`** | `+X` zu `extraAttackDamage` gegen bereits vergiftete Ziele + appliziert bei `finalDamage > 0` gegen lebendes gegnerisches Assault zusätzlich `Poison X`. |
 

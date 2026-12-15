@@ -37,7 +37,7 @@ const OFFENSE_SKILLS = new Set([
   'Frenzy',
   'Berserk',
   'Enfeeble',
-  'Mark',
+  'Curse',
   'Barrage',
   'Poison',
   'Venom',

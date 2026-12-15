@@ -92,6 +92,8 @@ export const MATCH_REWARDS = {
   minPlayedTurnsForLossReward: 3,
 } as const;
 
+export const CAMPAIGN_DAILY_REPEAT_LIMIT = 3;
+
 export interface PityCounter {
   packsSinceEpicOrHigher: number;
   packsSinceLegendary: number;

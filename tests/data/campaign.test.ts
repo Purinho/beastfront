@@ -11,7 +11,10 @@ import {
   isMissionUnlocked,
 } from '@/data/campaign';
 import { CARD_CATALOG_BY_ID } from '@/data/cards';
-import { COMMANDER_DUPLICATE_COMPENSATION_SP } from '@/data/economy';
+import {
+  CAMPAIGN_DAILY_REPEAT_LIMIT,
+  COMMANDER_DUPLICATE_COMPENSATION_SP,
+} from '@/data/economy';
 import {
   WAVE1_RELEASE_CONFIG,
   WAVE3_RELEASE_CONFIG,
@@ -19,6 +22,7 @@ import {
 } from '@/data/releaseConfig';
 import { TUTORIAL_DEMO_SKILLS } from '@/data/tutorial';
 import { resolveCardStats } from '@/engine/cardStats';
+import { calculateDeckPower } from '@/engine/deckPower';
 import {
   applyCampaignMissionResult,
   createInitialSaveData,
@@ -106,8 +110,8 @@ describe('campaign (Phase 6B)', () => {
     expect(introducedByMission.c1_m1).toEqual([]);
     expect(introducedByMission.c1_m2).toEqual(['Raze']);
     expect(introducedByMission.c1_m3).toEqual(['Counter']);
-    expect(introducedByMission.c1_m4).toEqual(['Pierce']);
-    expect(introducedByMission.c2_m1).toContain('Inspire');
+    expect(introducedByMission.c1_m4).toEqual([]);
+    expect(introducedByMission.c2_m1).toEqual(expect.arrayContaining(['Pierce', 'Inspire']));
     expect(introducedByMission.c3_m1).toEqual(expect.arrayContaining(['Poison', 'Feast']));
 
     // K6 distributes the 15 Wave-3 skills evenly (max 4 per mission)
@@ -119,6 +123,29 @@ describe('campaign (Phase 6B)', () => {
     for (const skill of WAVE3_SKILLS) {
       expect(seen.has(skill), `Skill ${skill} not covered by tutorial + campaign`).toBe(true);
     }
+  });
+
+  it('keeps K1 strictly Common/Rare with a gentle monotonic K1-K3 difficulty curve', () => {
+    const k1 = CAMPAIGN_CHAPTERS[0]!;
+    for (const mission of k1.missions) {
+      for (const ref of mission.enemyDeck.cards) {
+        const def = CARD_CATALOG_BY_ID[ref.definitionId]!;
+        expect(['common', 'rare'], `${mission.id}:${ref.definitionId}`).toContain(def.rarity);
+      }
+    }
+
+    for (const ch of CAMPAIGN_CHAPTERS.slice(0, 3)) {
+      let prevPower = 0;
+      for (const m of ch.missions) {
+        const power = calculateDeckPower(m.enemyDeck, CARD_CATALOG_BY_ID).total;
+        expect(power, `${m.id} should scale monotonically`).toBeGreaterThanOrEqual(prevPower);
+        prevPower = power;
+      }
+    }
+
+    expect(calculateDeckPower(getCampaignMissionById('c1_m4')!.enemyDeck, CARD_CATALOG_BY_ID).total).toBeLessThanOrEqual(300);
+    expect(calculateDeckPower(getCampaignMissionById('c2_m4')!.enemyDeck, CARD_CATALOG_BY_ID).total).toBeLessThanOrEqual(400);
+    expect(calculateDeckPower(getCampaignMissionById('c3_m4')!.enemyDeck, CARD_CATALOG_BY_ID).total).toBeLessThanOrEqual(460);
   });
 
   it('grants first-clear drop once, repeat rewards afterward, and handles commander duplicate SP', () => {
@@ -194,5 +221,80 @@ describe('campaign (Phase 6B)', () => {
     expect(dup.reward.unlockedCommanderId).toBeNull();
     expect(dup.reward.commanderDuplicateSp).toBe(COMMANDER_DUPLICATE_COMPENSATION_SP);
     expect(dup.reward.sp).toBe(mCmd.firstClearReward.sp + COMMANDER_DUPLICATE_COMPENSATION_SP);
+  });
+
+  it('caps rewarded campaign repeats at CAMPAIGN_DAILY_REPEAT_LIMIT per day and resets next day', () => {
+    const base = createInitialSaveData('2026-12-14T00:00:00.000Z');
+    const m1 = getCampaignMissionById('c1_m1')!;
+    const day1 = '2026-12-14';
+    const day2 = '2026-12-15';
+
+    // First clear does not consume daily repeat quota
+    let current = applyCampaignMissionResult(
+      base,
+      {
+        mission: m1,
+        outcome: 'win',
+        endReason: 'commander_defeated',
+        playerPlayedTurns: 5,
+      },
+      CARD_CATALOG_BY_ID,
+      day1
+    ).nextSave;
+    expect(current.campaignProgress.dailyRepeatsCount).toBe(0);
+
+    // Repeats 1..3 on day1 pay 40 Gold / 15 SP
+    for (let i = 1; i <= CAMPAIGN_DAILY_REPEAT_LIMIT; i++) {
+      const res = applyCampaignMissionResult(
+        current,
+        {
+          mission: m1,
+          outcome: 'win',
+          endReason: 'commander_defeated',
+          playerPlayedTurns: 5,
+        },
+        CARD_CATALOG_BY_ID,
+        day1
+      );
+      expect(res.reward.gold).toBe(40);
+      expect(res.reward.sp).toBe(15);
+      expect(res.reward.zeroRewardReason).toBeUndefined();
+      expect(res.nextSave.campaignProgress.dailyRepeatsCount).toBe(i);
+      current = res.nextSave;
+    }
+
+    // 4th repeat same day pays 0/0 with campaign_repeat_limit
+    const blocked = applyCampaignMissionResult(
+      current,
+      {
+        mission: m1,
+        outcome: 'win',
+        endReason: 'commander_defeated',
+        playerPlayedTurns: 5,
+      },
+      CARD_CATALOG_BY_ID,
+      day1
+    );
+    expect(blocked.reward.gold).toBe(0);
+    expect(blocked.reward.sp).toBe(0);
+    expect(blocked.reward.zeroRewardReason).toBe('campaign_repeat_limit');
+    expect(blocked.nextSave.campaignProgress.dailyRepeatsCount).toBe(CAMPAIGN_DAILY_REPEAT_LIMIT);
+
+    // Next calendar day resets daily repeat quota
+    const nextDay = applyCampaignMissionResult(
+      blocked.nextSave,
+      {
+        mission: m1,
+        outcome: 'win',
+        endReason: 'commander_defeated',
+        playerPlayedTurns: 5,
+      },
+      CARD_CATALOG_BY_ID,
+      day2
+    );
+    expect(nextDay.reward.gold).toBe(40);
+    expect(nextDay.reward.sp).toBe(15);
+    expect(nextDay.nextSave.campaignProgress.dailyRepeatsDate).toBe(day2);
+    expect(nextDay.nextSave.campaignProgress.dailyRepeatsCount).toBe(1);
   });
 });

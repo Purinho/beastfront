@@ -141,7 +141,7 @@ export type SkillId =
   // Welle 3 (15 Experten)
   | 'Harmony' | 'Unleash' | 'Absorb' | 'Barrier' | 'Reflect'
   | 'Vengeance' | 'Summon' | 'Empower' | 'Silence' | 'Wither'
-  | 'Sap' | 'Cripple' | 'Mark' | 'Barrage' | 'Venom';
+  | 'Sap' | 'Cripple' | 'Curse' | 'Barrage' | 'Venom';
 
 export type BattleStatusKind =
   | 'poison'
@@ -158,7 +158,7 @@ export type BattleStatusKind =
   | 'sap'
   | 'wither'
   | 'cripple'
-  | 'mark';
+  | 'curse';
 ```
 
 ### 3.2 Kartendefinitionen & Decks
@@ -265,7 +265,7 @@ export interface CardStatusState {
   crippleAttackPenalty: number;       // Permanent (Welle 3; reduziert nur permanentAttackBonus, nie baseAttack)
   crippleHpPenalty: number;           // Permanent (Welle 3; reduziert nur permanentMaxHpBonus, nie baseMaxHp)
   cripplePool: number;                // Verbleibende Unterdrückung künftiger permanenter Boni (Welle 3)
-  markBonus: number;                 // Permanent (Welle 3)
+  curseBonus: number;                 // Permanent (Welle 3)
   witherPool: number;               // Permanent, baut sich 1:1 gegen Heal/MaxHP-Bonus ab (Welle 3)
   absorbRemaining: number;           // Pro-Zug-Pool (Welle 3, Refresht in Upkeep)
   evadeRemaining: number;            // Pro-Zug-Ladungen (Welle 2, Refresht in Upkeep)

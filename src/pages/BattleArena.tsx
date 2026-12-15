@@ -13,6 +13,12 @@ import { CARD_CATALOG_BY_ID } from '@/data/cards';
 import { ACTIVE_RELEASE_CONFIG } from '@/data/releaseConfig';
 import { AI_REFERENCE_DECKS } from '@/data/starterDecks';
 import { calculateDeckPower } from '@/engine/deckPower';
+import {
+  LIVE_EMOTE_COOLDOWN_MS,
+  LIVE_EMOTES,
+  LIVE_FUSE_WARNING_SECONDS,
+  LIVE_TURN_BUDGET_SECONDS,
+} from '@/engine/livePvp';
 import { getLeagueForRating } from '@/engine/pvp';
 import { createRegistry } from '@/engine/skills/registry';
 import type { AiDifficulty, BattleCardInstance, BattleMode, DeckDefinition, PlayerSide } from '@/engine/types';
@@ -94,7 +100,17 @@ export function QuickBattleSetup({ onNavigate }: NavProps) {
   const handleStart = (): void => {
     if (!playerValidation.valid) return;
     setActiveDeck(playerDeck.id);
-    startMatch(setup, playerDeck, enemyDeck);
+    startMatch(
+      {
+        ...setup,
+        matchType: 'quick_battle',
+        missionId: null,
+        pvpDefenderId: null,
+        isPvpRematch: false,
+      },
+      playerDeck,
+      enemyDeck
+    );
     onNavigate('arena');
   };
 
@@ -286,18 +302,61 @@ export function BattleArena({ onNavigate }: NavProps) {
   const audioMuted = usePlayerStore((s) => s.save.settings.audioMuted);
   const tutorial = usePlayerStore((s) => s.save.tutorial);
   const updateSettings = usePlayerStore((s) => s.updateSettings);
-  const { state, phase, popups, currentEvent, log, speed, auto, lastReward, lastPvpOutcome } = store;
+  const {
+    displayState,
+    phase,
+    popups,
+    currentEvent,
+    activatingCardId,
+    log,
+    speed,
+    auto,
+    lastReward,
+    lastPvpOutcome,
+    liveSession,
+  } = store;
+  const state = displayState ?? store.state;
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [inspect, setInspect] = useState<BattleCardInstance | null>(null);
   const [logOpen, setLogOpen] = useState(showLogDefault);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [emoteOpen, setEmoteOpen] = useState(false);
+  const [emoteCooldownLeft, setEmoteCooldownLeft] = useState(0);
   const [dragStartY, setDragStartY] = useState<number | null>(null);
   const [dragStartX, setDragStartX] = useState<number | null>(null);
   const [confirmSurrender, setConfirmSurrender] = useState(false);
   const [turnBannerVisible, setTurnBannerVisible] = useState(false);
 
   const canAct = phase === 'awaiting_player_input';
+  const isLiveMatch = liveSession !== null;
+  const tickLiveTurnTimer = store.tickLiveTurnTimer;
+
+  useEffect(() => {
+    if (!isLiveMatch || phase === 'match_over') return;
+    const timer = setInterval(() => {
+      tickLiveTurnTimer();
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isLiveMatch, phase, tickLiveTurnTimer]);
+
+  useEffect(() => {
+    if (!liveSession) {
+      setEmoteCooldownLeft(0);
+      return;
+    }
+    const updateCooldown = (): void => {
+      const rem = Math.max(
+        0,
+        LIVE_EMOTE_COOLDOWN_MS - (Date.now() - liveSession.lastEmoteSentAt)
+      );
+      setEmoteCooldownLeft(rem);
+    };
+    updateCooldown();
+    if (liveSession.lastEmoteSentAt === 0) return;
+    const id = setInterval(updateCooldown, 250);
+    return () => clearInterval(id);
+  }, [liveSession]);
 
   useEffect(() => {
     if (!canAct || auto) {
@@ -378,8 +437,15 @@ export function BattleArena({ onNavigate }: NavProps) {
       overlapLeft={overlapLeft}
       popups={popups.filter((p) => p.targetId === c.instanceId)}
       attacking={currentEvent?.type === 'ATTACK_DECLARED' && currentEvent.attackerId === c.instanceId}
-      activating={currentEvent?.type === 'CARD_ACTIVATION_STARTED' && currentEvent.instanceId === c.instanceId}
-      hit={currentEvent?.type === 'DAMAGE_DEALT' && currentEvent.targetId === c.instanceId}
+      activating={
+        activatingCardId === c.instanceId ||
+        (currentEvent?.type === 'SKILL_ACTIVATED' && currentEvent.sourceId === c.instanceId)
+      }
+      hit={
+        (currentEvent?.type === 'DAMAGE_DEALT' && currentEvent.targetId === c.instanceId) ||
+        (currentEvent?.type === 'POISON_TICKED' && currentEvent.targetId === c.instanceId)
+      }
+      dimmed={c.currentHp <= 0}
       onClick={() => {
         setSelectedId(null);
         setInspect(c);
@@ -486,7 +552,7 @@ export function BattleArena({ onNavigate }: NavProps) {
                 {sp.label}
               </button>
             ))}
-            {!isTutorialDemo && (
+            {!isTutorialDemo && !isLiveMatch && (
               <>
                 <button
                   type="button"
@@ -505,6 +571,32 @@ export function BattleArena({ onNavigate }: NavProps) {
                   className="min-h-[34px] rounded-lg border border-[#7C5832] bg-[#1C1410] px-3 text-xs font-bold"
                 >
                   {t('battle.skip')}
+                </button>
+              </>
+            )}
+            {liveSession && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setEmoteOpen((o) => !o)}
+                  className={
+                    'min-h-[34px] rounded-lg border px-2.5 text-xs font-bold ' +
+                    (emoteOpen ? 'border-[#F59E0B] bg-[#D97706] text-[#1C1917]' : 'border-[#7C5832] bg-[#1C1410]')
+                  }
+                >
+                  💬 {t('live.emotesBtn')}
+                </button>
+                <button
+                  type="button"
+                  onClick={store.toggleLiveEmotesMuted}
+                  className={
+                    'min-h-[34px] rounded-lg border px-2.5 text-xs font-bold ' +
+                    (liveSession.emotesMuted
+                      ? 'border-[#DC2626]/70 bg-[#450A0A]/75 text-[#FCA5A5]'
+                      : 'border-[#7C5832] bg-[#1C1410] text-[#D6D3D1]')
+                  }
+                >
+                  {liveSession.emotesMuted ? t('live.emotesMutedBtn') : t('live.emotesMuteBtn')}
                 </button>
               </>
             )}
@@ -551,6 +643,69 @@ export function BattleArena({ onNavigate }: NavProps) {
         />
       )}
 
+      {/* Live PvP Fuse Timer, Opponent Info & Reconnect Banner */}
+      {liveSession && (
+        <div className="relative z-20 mx-auto flex w-full max-w-[1440px] shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#7C5832]/60 bg-[#1B120C]/90 px-2.5 py-1 text-[11px] sm:px-4">
+          <div className="flex items-center gap-2">
+            <span className="rounded bg-[#D97706]/25 px-2 py-0.5 font-extrabold text-[#FDE68A]">
+              {liveSession.mode === 'ranked' ? t('live.modeRankedBadge') : t('live.modeFriendBadge')}
+            </span>
+            <span className="font-semibold text-[#F5EBD6]">
+              vs. <strong>{liveSession.opponentName}</strong>
+              {liveSession.mode === 'ranked' ? ` (${liveSession.opponentRating} Elo)` : ''}
+            </span>
+            {liveSession.roomCode && (
+              <span className="rounded border border-[#7C5832] bg-[#231812] px-1.5 py-0.5 font-mono text-[10px] text-[#FDE68A]">
+                {liveSession.roomCode}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            {liveSession.opponentDisconnectedSeconds !== null && (
+              <span className="animate-pulse rounded bg-[#7F1D1D]/80 px-2 py-0.5 font-bold text-[#FCA5A5]">
+                {t('live.opponentReconnecting', { sec: liveSession.opponentDisconnectedSeconds })}
+              </span>
+            )}
+            {liveSession.turnTimerEnabled ? (
+              <div className="flex items-center gap-1.5">
+                <span
+                  className={
+                    'font-extrabold ' +
+                    (canAct && liveSession.turnSecondsLeft <= LIVE_FUSE_WARNING_SECONDS
+                      ? 'animate-pulse text-[#F87171]'
+                      : 'text-[#FDE68A]')
+                  }
+                >
+                  {canAct && liveSession.turnSecondsLeft <= LIVE_FUSE_WARNING_SECONDS ? '🔥 ' : '⏱ '}
+                  {canAct ? `${liveSession.turnSecondsLeft}s` : t('live.waitingTurn')}
+                </span>
+                {canAct && (
+                  <div className="h-2 w-20 overflow-hidden rounded-full bg-[#292524] sm:w-28">
+                    <div
+                      className={
+                        'h-full transition-all duration-300 ' +
+                        (liveSession.turnSecondsLeft <= LIVE_FUSE_WARNING_SECONDS
+                          ? 'bg-gradient-to-r from-[#EF4444] to-[#F97316]'
+                          : 'bg-[#F59E0B]')
+                      }
+                      style={{
+                        width: `${Math.max(
+                          0,
+                          Math.min(100, (liveSession.turnSecondsLeft / LIVE_TURN_BUDGET_SECONDS) * 100)
+                        )}%`,
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+            ) : (
+              <span className="font-semibold text-[#86EFAC]">{t('live.noTimerBadge')}</span>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Main Board Stage (with Board Shake on heavy hits + FX Overlay) */}
       <motion.div
         animate={heavyHit ? { x: [0, -5, 5, -3, 0], y: [0, 3, -3, 0] } : { x: 0, y: 0 }}
@@ -566,8 +721,22 @@ export function BattleArena({ onNavigate }: NavProps) {
             (compact ? 'w-[100px] sm:w-[112px]' : 'w-[128px] lg:w-[156px] gap-3')
           }
         >
-          <div className="flex min-h-0 flex-1 items-center justify-center">
+          <div className="relative flex min-h-0 flex-1 items-center justify-center">
             {field(foe.commander, 'commander')}
+            <AnimatePresence>
+              {liveSession?.activeEnemyEmote && !liveSession.emotesMuted && (
+                <motion.div
+                  key={liveSession.activeEnemyEmote.seq}
+                  initial={{ opacity: 0, scale: 0.8, y: 6 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.85, y: -4 }}
+                  className="pointer-events-none absolute left-full top-1 z-30 ml-1.5 whitespace-nowrap rounded-xl border-2 border-[#F59E0B] bg-[#231812]/95 px-2.5 py-1 text-xs font-extrabold text-[#FDE68A] shadow-xl"
+                >
+                  {LIVE_EMOTES.find((e) => e.id === liveSession.activeEnemyEmote?.emoteId)?.emoji}{' '}
+                  {t(`live.emote.${liveSession.activeEnemyEmote.emoteId}`)}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
           {compact && (
@@ -586,19 +755,34 @@ export function BattleArena({ onNavigate }: NavProps) {
                 >
                   {speedLabel}
                 </button>
-                <button
-                  type="button"
-                  onClick={store.toggleAuto}
-                  disabled={isTutorialDemo}
-                  className={
-                    'min-h-[30px] rounded border font-bold disabled:opacity-40 ' +
-                    (auto
-                      ? 'border-[#F59E0B] bg-[#D97706] text-[#1C1917]'
-                      : 'border-[#7C5832] bg-[#1C1410] text-[#E7E5E4]')
-                  }
-                >
-                  {t('battle.auto')}
-                </button>
+                {liveSession ? (
+                  <button
+                    type="button"
+                    onClick={() => setEmoteOpen((o) => !o)}
+                    className={
+                      'min-h-[30px] rounded border font-bold ' +
+                      (emoteOpen
+                        ? 'border-[#F59E0B] bg-[#D97706] text-[#1C1917]'
+                        : 'border-[#7C5832] bg-[#1C1410] text-[#FDE68A]')
+                    }
+                  >
+                    💬
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={store.toggleAuto}
+                    disabled={isTutorialDemo}
+                    className={
+                      'min-h-[30px] rounded border font-bold disabled:opacity-40 ' +
+                      (auto
+                        ? 'border-[#F59E0B] bg-[#D97706] text-[#1C1917]'
+                        : 'border-[#7C5832] bg-[#1C1410] text-[#E7E5E4]')
+                    }
+                  >
+                    {t('battle.auto')}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setLogOpen((o) => !o)}
@@ -622,7 +806,7 @@ export function BattleArena({ onNavigate }: NavProps) {
                       {bgeText(b.id, b.name).name}
                     </div>
                   ))}
-                  {!isTutorialDemo && (
+                  {!isTutorialDemo && !isLiveMatch && (
                     <button
                       type="button"
                       onClick={() => {
@@ -633,6 +817,18 @@ export function BattleArena({ onNavigate }: NavProps) {
                       className="min-h-[36px] rounded-lg border border-[#7C5832] bg-[#1C1410] font-bold text-[#F5F5F4]"
                     >
                       {t('battle.skip')}
+                    </button>
+                  )}
+                  {liveSession && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        store.toggleLiveEmotesMuted();
+                        setMenuOpen(false);
+                      }}
+                      className="min-h-[36px] rounded-lg border border-[#7C5832] bg-[#1C1410] font-bold text-[#FDE68A]"
+                    >
+                      {liveSession.emotesMuted ? t('live.emotesMutedBtn') : t('live.emotesMuteBtn')}
                     </button>
                   )}
                   <button
@@ -670,8 +866,46 @@ export function BattleArena({ onNavigate }: NavProps) {
             </div>
           )}
 
-          <div className="flex min-h-0 flex-1 items-center justify-center">
+          <div className="relative flex min-h-0 flex-1 items-center justify-center">
             {field(me.commander, 'commander')}
+            <AnimatePresence>
+              {liveSession?.activePlayerEmote && !liveSession.emotesMuted && (
+                <motion.div
+                  key={liveSession.activePlayerEmote.seq}
+                  initial={{ opacity: 0, scale: 0.8, y: 6 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.85, y: -4 }}
+                  className="pointer-events-none absolute left-full bottom-1 z-30 ml-1.5 whitespace-nowrap rounded-xl border-2 border-[#4ADE80] bg-[#231812]/95 px-2.5 py-1 text-xs font-extrabold text-[#FDE68A] shadow-xl"
+                >
+                  {LIVE_EMOTES.find((e) => e.id === liveSession.activePlayerEmote?.emoteId)?.emoji}{' '}
+                  {t(`live.emote.${liveSession.activePlayerEmote.emoteId}`)}
+                </motion.div>
+              )}
+            </AnimatePresence>
+            {liveSession && emoteOpen && (
+              <div className="adventure-panel absolute bottom-1 left-full z-40 ml-2 grid w-52 grid-cols-2 gap-1.5 rounded-xl border-2 border-[#F59E0B] p-2 text-[11px] shadow-2xl">
+                {LIVE_EMOTES.map((em) => (
+                  <button
+                    key={em.id}
+                    type="button"
+                    disabled={emoteCooldownLeft > 0}
+                    onClick={() => {
+                      store.sendLiveEmote(em.id);
+                      setEmoteOpen(false);
+                    }}
+                    className="flex min-h-[34px] items-center gap-1 rounded-lg border border-[#7C5832] bg-[#1C1410] px-2 text-left font-bold text-[#FDE68A] hover:border-[#F59E0B] disabled:opacity-45"
+                  >
+                    <span>{em.emoji}</span>
+                    <span className="truncate">{t(`live.emote.${em.id}`)}</span>
+                  </button>
+                ))}
+                {emoteCooldownLeft > 0 && (
+                  <p className="col-span-2 text-center text-[10px] text-[#A8A29E]">
+                    {t('live.emoteCooldown', { sec: Math.ceil(emoteCooldownLeft / 1000) })}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
@@ -890,7 +1124,15 @@ export function BattleArena({ onNavigate }: NavProps) {
                     </p>
                   )}
                   {lastReward.gold === 0 && lastReward.sp === 0 ? (
-                    <span className="text-[#FCA5A5]">{t('battle.zeroRewardEarlySurrender')}</span>
+                    <span className="text-[#FCA5A5]">
+                      {lastReward.zeroRewardReason === 'training_mode'
+                        ? t('battle.zeroRewardTraining')
+                        : lastReward.zeroRewardReason === 'campaign_repeat_limit'
+                          ? t('battle.zeroRewardCampaignRepeatLimit')
+                          : lastReward.zeroRewardReason === 'pvp_rematch_loss'
+                            ? t('battle.zeroRewardPvpRematchLoss')
+                            : t('battle.zeroRewardEarlySurrender')}
+                    </span>
                   ) : (
                     <span className="text-sm font-extrabold text-[#FDE68A]">
                       {t('battle.rewardLine', { gold: lastReward.gold, sp: lastReward.sp })}
@@ -925,6 +1167,11 @@ export function BattleArena({ onNavigate }: NavProps) {
                       {t('battle.commanderDuplicateRefund', {
                         sp: lastReward.commanderDuplicateSp,
                       })}
+                    </p>
+                  )}
+                  {store.setup.matchType === 'live_friend' && (
+                    <p className="border-t border-[#44403C] pt-1 font-semibold text-[#86EFAC]">
+                      {t('live.friendMatchSummary')}
                     </p>
                   )}
                   {lastPvpOutcome && (
@@ -1007,13 +1254,24 @@ export function BattleArena({ onNavigate }: NavProps) {
                         </button>
                       );
                     })()}
-                  <button
-                    type="button"
-                    className="min-h-[40px] flex-1 rounded-xl bg-[#D97706] px-3 text-xs font-extrabold text-[#1C1917]"
-                    onClick={() => store.startMatch(store.setup, store.playerDeck, store.enemyDeck)}
-                  >
-                    {t('battle.rematch')}
-                  </button>
+                  {!(store.setup.matchType === 'pvp' && state.winner === 'player') &&
+                    !isLiveMatch && (
+                      <button
+                        type="button"
+                        className="min-h-[40px] flex-1 rounded-xl bg-[#D97706] px-3 text-xs font-extrabold text-[#1C1917]"
+                        onClick={() =>
+                          store.startMatch(
+                            store.setup.matchType === 'pvp'
+                              ? { ...store.setup, isPvpRematch: true }
+                              : store.setup,
+                            store.playerDeck,
+                            store.enemyDeck
+                          )
+                        }
+                      >
+                        {t('battle.rematch')}
+                      </button>
+                    )}
                   <button
                     type="button"
                     className="min-h-[40px] flex-1 rounded-xl border border-[#7C5832] bg-[#1C1410] px-3 text-xs font-semibold"
@@ -1032,7 +1290,7 @@ export function BattleArena({ onNavigate }: NavProps) {
                       onNavigate(
                         store.setup.matchType === 'campaign'
                           ? 'campaign'
-                          : store.setup.matchType === 'pvp'
+                          : store.setup.matchType === 'pvp' || isLiveMatch
                             ? 'pvp_arena'
                             : 'hub'
                       );
@@ -1040,7 +1298,7 @@ export function BattleArena({ onNavigate }: NavProps) {
                   >
                     {store.setup.matchType === 'campaign'
                       ? t('battle.toCampaign')
-                      : store.setup.matchType === 'pvp'
+                      : store.setup.matchType === 'pvp' || isLiveMatch
                         ? t('battle.toArena')
                         : t('battle.backToHub')}
                   </button>

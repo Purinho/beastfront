@@ -8,6 +8,7 @@ import {
   AUTO_SALVAGE_CAP,
   BASE_SALVAGE,
   BOOSTER_COST_GOLD,
+  CAMPAIGN_DAILY_REPEAT_LIMIT,
   COMMANDER_DUPLICATE_COMPENSATION_SP,
   COMMANDER_UNLOCK_SP_COST,
   CRAFT_COSTS,
@@ -58,6 +59,8 @@ export interface PityState {
 export interface CampaignProgress {
   completedMissionIds: string[];
   claimedChapterRewards: string[];
+  dailyRepeatsDate?: string;
+  dailyRepeatsCount?: number;
 }
 
 export interface PlayerStats {
@@ -149,6 +152,8 @@ export const saveDataV1Schema = z.object({
   campaignProgress: z.object({
     completedMissionIds: z.array(z.string()),
     claimedChapterRewards: z.array(z.string()),
+    dailyRepeatsDate: z.string().optional().default(''),
+    dailyRepeatsCount: z.number().int().min(0).optional().default(0),
   }),
   stats: z.object({
     matchesPlayed: z.number().int().min(0),
@@ -287,6 +292,8 @@ export function createInitialSaveData(nowIso = new Date().toISOString()): SaveDa
     campaignProgress: {
       completedMissionIds: [],
       claimedChapterRewards: [],
+      dailyRepeatsDate: '',
+      dailyRepeatsCount: 0,
     },
     tutorial: {
       completedStep: 0,
@@ -943,6 +950,12 @@ export function applyCardCraft(
   };
 }
 
+export type ZeroRewardReason =
+  | 'early_surrender'
+  | 'training_mode'
+  | 'campaign_repeat_limit'
+  | 'pvp_rematch_loss';
+
 export interface MatchRewardSummary {
   gold: number;
   sp: number;
@@ -951,12 +964,13 @@ export interface MatchRewardSummary {
   cardDropAutoSalvagedSp: number | null;
   unlockedCommanderId: string | null;
   commanderDuplicateSp: number;
+  zeroRewardReason?: ZeroRewardReason | undefined;
 }
 
 /**
  * Rechnet ein Kampagnen-Match gemäß docs/11 §7 ab:
  * Erstabschluss-Rewards + Karten-Drops + Commander-Freischaltung (bzw. 150 SP Duplikat-Ersatz);
- * Wiederholungen sowie Niederlagen zahlen reguläre Match-Rewards (inkl. Anti-Surrender < 3 Züge).
+ * Wiederholungen gewähren max. CAMPAIGN_DAILY_REPEAT_LIMIT (3) reguläre Belohnungen pro Tag.
  */
 export function applyCampaignMissionResult(
   save: SaveDataV1,
@@ -966,13 +980,59 @@ export function applyCampaignMissionResult(
     endReason: 'commander_defeated' | 'stalemate_limit' | 'surrender';
     playerPlayedTurns: number;
   },
-  catalogById: Readonly<Record<string, CardDefinition>>
+  catalogById: Readonly<Record<string, CardDefinition>>,
+  todayDate = new Date().toISOString().slice(0, 10)
 ): { nextSave: SaveDataV1; reward: MatchRewardSummary } {
   const { mission, outcome, endReason, playerPlayedTurns } = params;
   const alreadyCompleted = save.campaignProgress.completedMissionIds.includes(mission.id);
 
   if (outcome !== 'win' || alreadyCompleted) {
     const base = getMatchReward({ outcome, endReason, playerPlayedTurns });
+    const isEarlySurrender =
+      endReason === 'surrender' && playerPlayedTurns < 3 && base.gold === 0 && base.sp === 0;
+
+    if (alreadyCompleted) {
+      const prevDate = save.campaignProgress.dailyRepeatsDate ?? '';
+      const prevCount = prevDate === todayDate ? (save.campaignProgress.dailyRepeatsCount ?? 0) : 0;
+      const limitReached = prevCount >= CAMPAIGN_DAILY_REPEAT_LIMIT;
+      const grantsRepeatReward = !limitReached && (base.gold > 0 || base.sp > 0);
+      const gold = grantsRepeatReward ? base.gold : 0;
+      const sp = grantsRepeatReward ? base.sp : 0;
+      const zeroRewardReason: ZeroRewardReason | undefined = isEarlySurrender
+        ? 'early_surrender'
+        : limitReached
+          ? 'campaign_repeat_limit'
+          : undefined;
+
+      return {
+        reward: {
+          gold,
+          sp,
+          isFirstClear: false,
+          cardDropId: null,
+          cardDropAutoSalvagedSp: null,
+          unlockedCommanderId: null,
+          commanderDuplicateSp: 0,
+          ...(zeroRewardReason ? { zeroRewardReason } : {}),
+        },
+        nextSave: {
+          ...save,
+          gold: save.gold + gold,
+          sp: save.sp + sp,
+          campaignProgress: {
+            ...save.campaignProgress,
+            dailyRepeatsDate: todayDate,
+            dailyRepeatsCount: grantsRepeatReward ? prevCount + 1 : prevCount,
+          },
+          stats: {
+            matchesPlayed: save.stats.matchesPlayed + 1,
+            matchesWon: save.stats.matchesWon + (outcome === 'win' ? 1 : 0),
+          },
+          updatedAt: new Date().toISOString(),
+        },
+      };
+    }
+
     return {
       reward: {
         gold: base.gold,
@@ -982,6 +1042,7 @@ export function applyCampaignMissionResult(
         cardDropAutoSalvagedSp: null,
         unlockedCommanderId: null,
         commanderDuplicateSp: 0,
+        ...(isEarlySurrender ? { zeroRewardReason: 'early_surrender' as const } : {}),
       },
       nextSave: {
         ...save,
@@ -989,7 +1050,7 @@ export function applyCampaignMissionResult(
         sp: save.sp + base.sp,
         stats: {
           matchesPlayed: save.stats.matchesPlayed + 1,
-          matchesWon: save.stats.matchesWon + (outcome === 'win' ? 1 : 0),
+          matchesWon: save.stats.matchesWon + 0,
         },
         updatedAt: new Date().toISOString(),
       },

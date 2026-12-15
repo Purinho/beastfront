@@ -25,7 +25,7 @@ export const SKILL_DESCRIPTIONS_DE: Readonly<Record<SkillId, string>> = {
   Defiance: 'Erhöht vor der ersten Aktivierung dauerhaft den Angriff um X, wenn die gegenüberliegende Einheit stärker ist.',
   Pack: 'Gewährt +X Bonus-Angriff für jede weitere verbündete Einheit derselben Fraktion.',
   Evade: 'Wehrt pro Runde die ersten X gezielten gegnerischen Fähigkeiten ab.',
-  Mend: 'Heilt diese Einheit und ihre direkten Nachbarn um jeweils X LP.',
+  Mend: 'Heilt direkt benachbarte verbündete Einheiten um jeweils X LP.',
   Fortify: 'Erhöht die maximalen und aktuellen LP einer verbündeten Einheit dauerhaft um X.',
 
   // Welle 3 (15 Experten)
@@ -41,7 +41,7 @@ export const SKILL_DESCRIPTIONS_DE: Readonly<Record<SkillId, string>> = {
   Wither: 'Blockiert bei Zugbeginn bis zu X Heilung oder Max-LP-Gewinn auf der gegenüberliegenden Einheit.',
   Sap: 'Verringert bei Zugbeginn alle Fähigkeitswerte der gegenüberliegenden Einheit um X.',
   Cripple: 'Senkt vor einem feindlichen Angriff dauerhaft dessen Bonus-Angriff und Bonus-LP um X.',
-  Mark: 'Erhöht dauerhaft jeden zukünftigen Angriffsschaden auf das getroffene Ziel um X.',
+  Curse: 'Belegt das getroffene Ziel dauerhaft mit einem Fluch, der jeden künftigen Angriffsschaden um X erhöht.',
   Barrage: 'Fügt X-mal 1 Fähigkeitsschaden an zufällige gegnerische Einheiten oder den Anführer zu.',
   Venom: 'Verursacht +X Angriff gegen vergiftete Ziele und belegt getroffene Ziele mit X Gift.',
 };
@@ -71,7 +71,7 @@ export const SKILL_DESCRIPTIONS_EN: Readonly<Record<SkillId, string>> = {
   Defiance: 'Before first activation, permanently gains +X Attack if the opposing assault has higher Attack.',
   Pack: 'Gains +X bonus Attack for each other friendly assault of the same faction.',
   Evade: 'Negates the first X targeted enemy skills each round.',
-  Mend: 'Restores X HP to self and adjacent friendly assaults.',
+  Mend: 'Restores X HP to adjacent friendly assaults.',
   Fortify: 'Permanently increases a friendly assault’s Max HP and current HP by X.',
 
   // Wave 3 (15 Expert)
@@ -87,7 +87,7 @@ export const SKILL_DESCRIPTIONS_EN: Readonly<Record<SkillId, string>> = {
   Wither: 'Blocks up to X healing or Max-HP gains on the opposing enemy assault at turn start.',
   Sap: 'Reduces all skill values of the opposing enemy assault by X at turn start.',
   Cripple: 'Permanently drains X bonus Attack and Max HP from attackers before they strike.',
-  Mark: 'Permanently increases all future attack damage taken by the struck assault by X.',
+  Curse: 'Permanently increases all future attack damage taken by the struck assault by X.',
   Barrage: 'Deals 1 skill damage X times to random enemy assaults or the enemy commander.',
   Venom: 'Deals +X Attack against poisoned targets and inflicts X Poison when dealing attack damage.',
 };

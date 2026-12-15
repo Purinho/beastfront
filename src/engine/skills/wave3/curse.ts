@@ -1,21 +1,21 @@
 import { effectiveSkillValue } from '../../stats';
 import type { SkillHandler } from '../../types';
 
-export const markHandler: SkillHandler = {
-  id: 'Mark',
+export const curseHandler: SkillHandler = {
+  id: 'Curse',
   wave: 3,
   defaultTrigger: 'onAttack',
   onAttack(ctx, attacker, defender, def) {
     if (defender.type !== 'assault' || defender.currentHp <= 0) return;
     const value = effectiveSkillValue(attacker, def);
     if (value <= 0) return;
-    defender.statuses.markBonus += value;
+    defender.statuses.curseBonus += value;
     ctx.emit({
       type: 'STATUS_APPLIED',
       sourceId: attacker.instanceId,
       targetId: defender.instanceId,
-      status: 'mark',
-      skillId: 'Mark',
+      status: 'curse',
+      skillId: 'Curse',
       amount: value,
       expiresAfterTurn: null,
     });

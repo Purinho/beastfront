@@ -99,6 +99,18 @@ describe('i18n bundles and content coverage', () => {
     expect(Object.keys(STATUS_NAMES_DE).sort()).toEqual(Object.keys(STATUS_NAMES_EN).sort());
     expect(getStatusName('ward', 'de')).toBe('Schutz');
     expect(getStatusName('ward', 'en')).toBe('Ward');
+    expect(getSkillName('Curse', 'de')).toBe('Fluch');
+    expect(getSkillName('Curse', 'en')).toBe('Curse');
+    expect(getStatusName('curse', 'de')).toBe('Verflucht');
+    expect(getStatusName('curse', 'en')).toBe('Cursed');
+
+    // Renamed cards from B2 & B3
+    expect(getCardName('sw_10', 'Sturm-Gepard', 'de')).toBe('Sturm-Gepard');
+    expect(getCardName('sw_10', 'Sturm-Gepard', 'en')).toBe('Storm Cheetah');
+    expect(getCardName('hh_09', 'Bann-Mantis', 'de')).toBe('Bann-Mantis');
+    expect(getCardName('hh_09', 'Bann-Mantis', 'en')).toBe('Spellban Mantis');
+    expect(getCardName('vf_12', 'Fluch-Hyäne', 'de')).toBe('Fluch-Hyäne');
+    expect(getCardName('vf_12', 'Fluch-Hyäne', 'en')).toBe('Cursefang Hyena');
   });
 
   it('interpolates parameters, translates skill labels, and respects custom deck names', () => {

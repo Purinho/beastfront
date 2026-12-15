@@ -41,7 +41,7 @@ export const SKILL_NAMES_DE: Readonly<Record<SkillId, string>> = {
   Wither: 'Verdorren',
   Sap: 'Zermürben',
   Cripple: 'Verkrüppeln',
-  Mark: 'Mal',
+  Curse: 'Fluch',
   Barrage: 'Sperrfeuer',
   Venom: 'Toxin',
 };
@@ -61,7 +61,7 @@ export const STATUS_NAMES_DE: Readonly<Record<BattleStatusKind, string>> = {
   sap: 'Zermürbt',
   wither: 'Verdorrt',
   cripple: 'Verkrüppelt',
-  mark: 'Markiert',
+  curse: 'Verflucht',
 };
 
 export const STATUS_NAMES_EN: Readonly<Record<BattleStatusKind, string>> = {
@@ -79,5 +79,5 @@ export const STATUS_NAMES_EN: Readonly<Record<BattleStatusKind, string>> = {
   sap: 'Sap',
   wither: 'Wither',
   cripple: 'Cripple',
-  mark: 'Mark',
+  curse: 'Cursed',
 };

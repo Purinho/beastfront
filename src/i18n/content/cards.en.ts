@@ -35,7 +35,7 @@ export const CARD_NAMES_EN: Readonly<Record<string, string>> = {
   sw_07: 'Thunderwing',
   sw_08: 'Skylord Griffin',
   sw_09: 'Gale Falcon',
-  sw_10: 'Blade Lynx',
+  sw_10: 'Storm Cheetah',
   sw_11: 'Thunderstorm Eagle',
   sw_12: 'Mortarwing',
   sw_13: 'Stormrock Eagle',
@@ -52,7 +52,7 @@ export const CARD_NAMES_EN: Readonly<Record<string, string>> = {
   vf_09: 'Rabid Tuskboar',
   vf_10: 'Acid Cobra',
   vf_11: 'Bloodfang Alpha',
-  vf_12: 'Dreadmark Hyena',
+  vf_12: 'Cursefang Hyena',
   vf_13: 'Venom Basilisk',
 
   // Hollowhive (10)
@@ -64,7 +64,7 @@ export const CARD_NAMES_EN: Readonly<Record<string, string>> = {
   hh_06: 'Acid Scarab',
   hh_07: 'Mist Crow',
   hh_08: 'Tomb Tarantula',
-  hh_09: 'Hex Mantis',
+  hh_09: 'Spellban Mantis',
   hh_10: 'Blight Queen',
 
   // Suncrest (10)

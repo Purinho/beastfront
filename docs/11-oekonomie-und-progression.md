@@ -195,9 +195,9 @@ Ein neuer Spielstand (`SaveDataV1`) beginnt mit:
 ### 5.3 Match-Belohnungen & Anti-Insta-Surrender
 | Ereignis | Gold | SP | Bedingung |
 | --- | :---: | :---: | --- |
-| **Quick Battle / PvP – Sieg** | **`40`** | **`15`** | Regulärer Sieg (`15 SP + 40 Gold × 0.434 ≈ 32.4 SP` Salvage-Äquivalent) |
-| **Quick Battle / PvP – Niederlage** | **`15`** | **`5`** | Reguläres Match-Ende **oder** Aufgabe erst ab **`>= 3` eigenen gespielten Zügen** (`side.playedTurns >= 3`) |
-| **Quick Battle – Unentschieden (`draw`)** | **`25`** | **`10`** | 50-Zug-Limit im Skirmish (`stalemateRule: 'draw'`) |
+| **Trainingsplatz (Quick Battle / Spiegel-Decks)** | `0` | `0` | Freier Übungsmodus ohne Belohnungs-Farming |
+| **PvP – Sieg / Niederlage / Draw** | **`40` / `15` / `25`** | **`15` / `5` / `10`** | Niederlage ab `>= 3` Zügen; erneute Niederlagen in direkter PvP-Revanche zahlen `0 Gold / 0 SP` |
+| **Kampagnen-Wiederholung** | **`40` / `15`** | **`15` / `5`** | Max. **`3` belohnte Wiederholungen pro Tag**; danach `0 Gold / 0 SP` |
 | **Sofort-Aufgabe (`< 3` eigene Züge)** | `0` | `0` | Schutz gegen Gold-/SP-Farming via Insta-Surrender |
 | **Onboarding-Startpaket** | `200` | `40` | Plus 3 Starter-Commander (`Lv 1`) + 15 Start-Karten (`Single Lv 1`, inkl. Starter-Deck) |
 | **Kampagnen-Erstabschluss (Phase 6)** | `80–250` | `30–120` | Plus feste Karten-Drops & Welle-2/3-Commander (Abschnitt 7) |
@@ -227,7 +227,7 @@ Ein neuer Spielstand (`SaveDataV1`) beginnt mit:
 
 Die Kampagne umfasst **6 Kapitel mit je 4 Missionen (`24` Missionen)**, strikt ausgerichtet an den Release-Wellen (`ReleaseConfig`). Jede Mission nutzt `stalemateRule: 'attacker_loss'` und `maxTurns: 50`.
 
-- **Wiederholungs-Regel:** Bereits abgeschlossene Missionen sind jederzeit wiederholbar und zahlen reguläre Quick-Battle-Rewards (`40 Gold / 15 SP` bei Sieg, `15 Gold / 5 SP` bei Niederlage ab `>= 3` Zügen), aber keine erneuten Erstabschluss-Drops.
+- **Wiederholungs-Regel:** Bereits abgeschlossene Missionen sind jederzeit wiederholbar und zahlen bis zu **`3`× pro Kalendertag** reguläre Belohnungen (`40 Gold / 15 SP` bei Sieg, `15 Gold / 5 SP` bei Niederlage ab `>= 3` Zügen; ab der 4. Wiederholung `0 Gold / 0 SP`), aber keine erneuten Erstabschluss-Drops.
 - **Commander-Duplikat-Ersatz:** Besitzt ein Spieler den Boss-Commander bereits durch vorherigen Direktkauf (`400 SP`), erhält er beim Erstabschluss stattdessen **`150 SP` Rückerstattung**.
 
 | Kapitel (Welle) | Mission | Modus & KI | Gegner-Stufe & Boss-Fokus | Erstabschluss-Belohnung |
@@ -267,7 +267,7 @@ Die Kampagne umfasst **6 Kapitel mit je 4 Missionen (`24` Missionen)**, strikt a
 - **Regeln & Anti-Cheat:** `mode: 'surge'`, `stalemateRule: 'attacker_loss'`, `maxTurns: 50`; jedes Match wird nach Abschluss als `BattleReplayPayload` serverseitig in einer Supabase Edge Function mit `battleEngine.ts` deterministisch validiert.
 - **Elo-Rating, Offline-Verteidigung & 5 Ligen:**
   - Start-Rating `1.000`, Mindest-Floor `800`, Angreifer `K = 32` (Bronze/Silber), `K = 24` (Gold+); **Offline-Verteidigung `K = 4`** (`F4.8b`: leichte Bewertung bei Niederlagen/Siegen des Verteidigungs-Decks, niemals unter Floor `800`).
-  - Matchmaking zeigt `3` zufällige Verteidigungs-Decks innerhalb `±150` Elo (Fallback `±300` bzw. System-Decks bei kleiner Spielerzahl); niemals eigenes Deck, keine direkte Wiederholung gegen denselben Verteidiger (Anti-Win-Trading).
+  - Matchmaking zeigt `3` zufällige Verteidigungs-Decks innerhalb `±150` Elo (Fallback `±300` bzw. System-Decks bei kleiner Spielerzahl); niemals eigenes Deck, keine direkte Wiederholung gegen denselben Verteidiger nach einem Sieg (Anti-Win-Trading: nach Niederlage bleibt **Revanche** erlaubt; erneute Revanche-Niederlagen gewähren `0 Gold / 0 SP`, ein Revanche-Sieg volle Belohnung).
 - **Monatliche Saisons (`4 Wochen`, `F4.9`), Belohnungen & Soft-Reset:**
 
 | Liga | Elo-Bereich | Saison-Abschluss-Belohnung |

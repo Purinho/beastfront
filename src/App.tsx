@@ -39,7 +39,10 @@ export function App() {
     return 'welcome';
   });
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [lockedNotice, setLockedNotice] = useState(false);
+  const [lockedView, setLockedView] = useState<AppView | null>(null);
+  const currentSaveForUnlocks = usePlayerStore((s) => s.save);
+  const campaignUnlocked = getProgressionUnlocks(currentSaveForUnlocks).campaign;
+
   const navigate = (nextView: AppView): void => {
     const currentSave = usePlayerStore.getState().save;
     const unlocks = getProgressionUnlocks(currentSave);
@@ -53,11 +56,28 @@ export function App() {
       (nextView === 'shop' && unlocks.shop) ||
       (nextView === 'pvp_arena' && unlocks.pvpArena);
     if (!allowed) {
-      setLockedNotice(true);
+      setLockedView(nextView);
       return;
     }
-    setLockedNotice(false);
+    setLockedView(null);
     setView(nextView);
+  };
+
+  const getLockedMessage = (target: AppView): string => {
+    switch (target) {
+      case 'pvp_arena':
+        return t('progression.lockedPvpArena');
+      case 'shop':
+        return t('progression.lockedShop');
+      case 'deckbuilder':
+        return t('progression.lockedDeckbuilder');
+      case 'campaign':
+        return t('progression.lockedCampaign');
+      case 'quick_battle':
+        return t('progression.lockedQuickBattle');
+      default:
+        return t('progression.lockedNotice');
+    }
   };
 
   useEffect(() => {
@@ -135,10 +155,19 @@ export function App() {
           {view === 'shop' && <ShopPage onNavigate={navigate} />}
         </main>
 
-        {lockedNotice && (
-          <div className="fixed bottom-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-xl border border-[#F59E0B]/70 bg-[#231812] px-4 py-2 text-xs font-bold text-[#FDE68A] shadow-xl">
-            <span>{t('progression.lockedNotice')}</span>
-            <button type="button" onClick={() => setLockedNotice(false)} aria-label={t('common.close')}>
+        {lockedView && (
+          <div className="fixed bottom-3 left-1/2 z-40 flex max-w-[92vw] -translate-x-1/2 flex-wrap items-center gap-2.5 rounded-xl border border-[#F59E0B]/70 bg-[#231812] px-4 py-2 text-xs font-bold text-[#FDE68A] shadow-xl">
+            <span>{getLockedMessage(lockedView)}</span>
+            {lockedView === 'pvp_arena' && campaignUnlocked && (
+              <button
+                type="button"
+                onClick={() => navigate('campaign')}
+                className="min-h-[30px] rounded-lg bg-[#D97706] px-2.5 text-[11px] font-extrabold text-[#1C1917]"
+              >
+                {t('progression.goToCampaign')}
+              </button>
+            )}
+            <button type="button" onClick={() => setLockedView(null)} aria-label={t('common.close')}>
               ✕
             </button>
           </div>

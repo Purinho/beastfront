@@ -43,9 +43,11 @@ export function HubPage({ onNavigate }: Props) {
   const arenaRating = useArenaStore((s) => s.arena.rating);
   const resumeSaved = useBattleStore((s) => s.resumeSaved);
   const discardSaved = useBattleStore((s) => s.discardSaved);
+  const endTutorial = usePlayerStore((s) => s.endTutorial);
 
   const [tipOpen, setTipOpen] = useState(false);
   const [tipIndex, setTipIndex] = useState(0);
+  const [confirmEndTutorial, setConfirmEndTutorial] = useState(false);
 
   const activeDeck =
     save.decks.find((d) => d.id === save.activeDeckId) ?? save.decks[0]!;
@@ -210,6 +212,41 @@ export function HubPage({ onNavigate }: Props) {
         </div>
       )}
 
+      {/* End Tutorial Floating Button in Hub (when active without top banner) */}
+      {!save.tutorial.skipped && !highlightTarget && (
+        <div className="safe-frame pointer-events-auto absolute bottom-2 left-2 z-30">
+          {!confirmEndTutorial ? (
+            <button
+              type="button"
+              onClick={() => setConfirmEndTutorial(true)}
+              className="min-h-[32px] rounded-lg border border-[#7C5832] bg-[#1C1410]/90 px-2.5 text-[11px] font-semibold text-[#D6D3D1] shadow-lg hover:border-[#F59E0B] hover:text-[#FDE68A]"
+            >
+              {t('tutorial.endBtn')}
+            </button>
+          ) : (
+            <div className="flex items-center gap-1.5 rounded-lg border border-[#DC2626]/70 bg-[#450A0A]/90 px-2.5 py-1 text-[11px] shadow-lg">
+              <span className="font-semibold text-[#FCA5A5]">{t('tutorial.endConfirmQuestion')}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  endTutorial();
+                  setConfirmEndTutorial(false);
+                }}
+                className="min-h-[26px] rounded bg-[#DC2626] px-2 font-extrabold text-white"
+              >
+                {t('tutorial.endConfirmYes')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmEndTutorial(false)}
+                className="min-h-[26px] rounded border border-[#7C5832] bg-[#1C1410] px-2 font-bold text-[#F5EBD6]"
+              >
+                {t('tutorial.endConfirmNo')}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { CARD_CATALOG_BY_ID } from '@/data/cards';
-import { effectiveAttack, hasSkill, sumAmounts } from '@/engine/stats';
+import { effectiveAttack, hasSkill, skillValue, sumAmounts } from '@/engine/stats';
 import type { BattleCardInstance } from '@/engine/types';
 import { useI18n } from '@/i18n/useI18n';
 import type { Popup } from '@/store/useBattleStore';
@@ -113,10 +113,13 @@ export function BattleCard({
           sap: sumAmounts(st.sap),
           wither: st.witherPool,
           cripple: Math.max(st.crippleAttackPenalty, st.crippleHpPenalty),
-          mark: st.markBonus,
+          curse: st.curseBonus,
           evade: st.evadeRemaining,
+          evadeMax: skillValue(card, 'Evade'),
           absorb: st.absorbRemaining,
+          absorbMax: skillValue(card, 'Absorb'),
           reflect: st.reflectRemaining,
+          reflectMax: skillValue(card, 'Reflect'),
         }}
         size={size}
         selected={selected}

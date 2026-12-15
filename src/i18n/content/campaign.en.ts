@@ -86,7 +86,7 @@ export interface LocalizedMissionText {
 export const MISSION_TEXT_EN: Readonly<Record<string, LocalizedMissionText>> = {
   c1_m1: {
     name: 'Border Outpost',
-    summary: 'First patrol of Shieldbadgers, Palisades, and Tortoises.',
+    summary: 'First patrol of Shieldbadgers, Palisades, and Bastion Shrines.',
   },
   c1_m2: {
     name: 'Palisade Pass',
@@ -94,11 +94,11 @@ export const MISSION_TEXT_EN: Readonly<Record<string, LocalizedMissionText>> = {
   },
   c1_m3: {
     name: 'Shieldwall of Badgers',
-    summary: 'Heavy frontline backed by armored Snapping Tortoises.',
+    summary: 'Steady frontline of Shieldbadgers and Ironbadger Guards with Counter.',
   },
   c1_m4: {
     name: 'Boss: Runeforged Chamber',
-    summary: "Brann's elite guard with Runeforged Grizzly and Surge advantage.",
+    summary: "Brann's seasoned Ironburrow guard with armored Guards, Palisades, and Shrines.",
   },
   c2_m1: {
     name: 'Watchtower Ridge',
@@ -114,7 +114,7 @@ export const MISSION_TEXT_EN: Readonly<Record<string, LocalizedMissionText>> = {
   },
   c2_m4: {
     name: 'Boss: Griffin Eyrie',
-    summary: 'Stormhuntress Nyx leads fused Dual troops and the Skylord Griffin.',
+    summary: 'Stormhuntress Nyx leads her swift Stormwing squad alongside the Skylord Griffin.',
   },
   c3_m1: {
     name: 'Thorn Thicket',
@@ -126,11 +126,11 @@ export const MISSION_TEXT_EN: Readonly<Record<string, LocalizedMissionText>> = {
   },
   c3_m3: {
     name: 'Pack Hunt',
-    summary: 'Dual pack of Alpha Shadowwolves and Dune Scorpions.',
+    summary: 'Fierce pack with Dual Growlwolves, Alpha Shadowwolves, and Dune Scorpions.',
   },
   c3_m4: {
     name: 'Boss: Manticore Cauldron',
-    summary: 'Wave-1 finale against Krax on Hard with the Blade Manticore.',
+    summary: 'Wave-1 finale against Krax with Dual reinforcements and the Blade Manticore.',
   },
   c4_m1: {
     name: 'Spore Tunnels',
@@ -170,7 +170,7 @@ export const MISSION_TEXT_EN: Readonly<Record<string, LocalizedMissionText>> = {
   },
   c6_m2: {
     name: 'Blight Convergence',
-    summary: 'Hex Mantises and Dreadmark Hyenas afflict targets with Silence, Sap, Mark, and Venom.',
+    summary: 'Spellban Mantises and Cursefang Hyenas afflict targets with Silence, Sap, Curse, and Venom.',
   },
   c6_m3: {
     name: 'Trial of the Patriarch',

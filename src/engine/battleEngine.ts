@@ -21,6 +21,7 @@ import type {
   CardDefinition,
   DeckDefinition,
   PlayerSide,
+  PlayTurnOptions,
   SideState,
   SkillExecutionContext,
   SkillRegistry,
@@ -260,6 +261,9 @@ function playCard(rt: Runtime, side: PlayerSide, handIndex: number): void {
   if (!card) return;
   const list = card.type === 'structure' ? s.structures : s.assaults;
   list.push(card);
+  card.statuses.evadeRemaining = skillValue(card, 'Evade');
+  card.statuses.absorbRemaining = skillValue(card, 'Absorb');
+  card.statuses.reflectRemaining = skillValue(card, 'Reflect');
   emit(rt, {
     type: 'CARD_PLAYED',
     side,
@@ -269,9 +273,6 @@ function playCard(rt: Runtime, side: PlayerSide, handIndex: number): void {
     slotIndex: list.length - 1,
     delay: card.currentDelay,
   });
-  card.statuses.evadeRemaining = skillValue(card, 'Evade');
-  card.statuses.absorbRemaining = skillValue(card, 'Absorb');
-  card.statuses.reflectRemaining = skillValue(card, 'Reflect');
   runBges(rt, 'onPlay', side);
   if (
     card.type === 'assault' &&
@@ -419,23 +420,37 @@ export function playTurn(
   input: BattleState,
   action: BattleAction,
   registry: SkillRegistry,
-  catalogById: Readonly<Record<string, CardDefinition>>
+  catalogById: Readonly<Record<string, CardDefinition>>,
+  options?: PlayTurnOptions
 ): TurnResult {
   const state = cloneBattleState(input);
-  const rt: Runtime = { state, registry, catalogById, events: [], seq: 0 };
-  if (state.winner !== null) return { nextState: state, events: [] };
+  const recordSnapshots = options?.recordSnapshots === true && state.config.recordEvents;
+  const rt: Runtime = {
+    state,
+    registry,
+    catalogById,
+    events: [],
+    seq: 0,
+    ...(recordSnapshots ? { snapshots: [] } : {}),
+  };
+  const buildResult = (): TurnResult => ({
+    nextState: state,
+    events: rt.events,
+    ...(rt.snapshots ? { eventSnapshots: rt.snapshots } : {}),
+  });
+  if (state.winner !== null) return buildResult();
 
   if (action.type === 'SURRENDER') {
     endMatch(rt, opponent(action.side), 'surrender');
-    return { nextState: state, events: rt.events };
+    return buildResult();
   }
   const side = state.activeSide;
-  if (action.side !== side) return { nextState: state, events: [] };
+  if (action.side !== side) return buildResult();
   const hand = state.sides[side].hand;
   if (action.type === 'PLAY_CARD' && (hand.length === 0 || action.handIndex < 0 || action.handIndex >= hand.length)) {
-    return { nextState: state, events: [] };
+    return buildResult();
   }
-  if (action.type === 'PASS_EMPTY_HAND' && hand.length !== 0) return { nextState: state, events: [] };
+  if (action.type === 'PASS_EMPTY_HAND' && hand.length !== 0) return buildResult();
 
   state.sides[side].playedTurns += 1;
   emit(rt, { type: 'TURN_STARTED', side });
@@ -455,5 +470,5 @@ export function playTurn(
       state.activeSide = opponent(side);
     }
   }
-  return { nextState: state, events: rt.events };
+  return buildResult();
 }

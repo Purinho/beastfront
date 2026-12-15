@@ -36,7 +36,7 @@ export const SKILL_ICONS: Readonly<Record<SkillId, string>> = {
   Wither: '🥀',
   Sap: '🦇',
   Cripple: '🩹',
-  Mark: '🎯',
+  Curse: '🎯',
   Barrage: '🏹',
   Venom: '🐍',
 };

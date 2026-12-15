@@ -44,7 +44,7 @@ export const WAVE3_SKILLS: readonly SkillId[] = [
   'Wither',
   'Sap',
   'Cripple',
-  'Mark',
+  'Curse',
   'Barrage',
   'Venom',
 ];
@@ -87,4 +87,4 @@ export const WAVE3_RELEASE_CONFIG: ReleaseConfig = {
 /**
  * Zentrale Entwickler-/Release-Konfiguration für den aktuellen Build (Phase 6C: Welle 1–3 aktiv).
  */
-export const ACTIVE_RELEASE_CONFIG: ReleaseConfig = WAVE3_RELEASE_CONFIG;
+export const ACTIVE_RELEASE_CONFIG: ReleaseConfig = WAVE1_RELEASE_CONFIG;

@@ -27,6 +27,7 @@ export interface Runtime {
   registry: SkillRegistry;
   catalogById: Readonly<Record<string, CardDefinition>>;
   events: BattleEvent[];
+  snapshots?: BattleState[];
   seq: number;
   resolvingDeaths?: boolean;
 }
@@ -34,6 +35,9 @@ export interface Runtime {
 export function emit(rt: Runtime, payload: BattleEventPayload): void {
   if (!rt.state.config.recordEvents) return;
   rt.events.push({ seq: rt.seq++, turnNumber: rt.state.turnNumber, ...payload } as BattleEvent);
+  if (rt.snapshots) {
+    rt.snapshots.push(structuredClone(rt.state));
+  }
 }
 
 export function endMatch(
@@ -290,10 +294,9 @@ export function performAttack(rt: Runtime, attacker: BattleCardInstance): void {
   const armor = target.type === 'assault' ? skillValue(target, 'Armor') : 0;
   const totalProt = armor + sumAmounts(st.ward) + sumAmounts(st.barrierWard);
   const effProt = Math.max(0, totalProt - st.acidDebuff - mctx.extraPierce);
-  const raw = eff + mctx.extraAttackDamage + sumAmounts(st.enfeeble) + st.markBonus;
+  const raw = eff + mctx.extraAttackDamage + sumAmounts(st.enfeeble) + st.curseBonus;
   const afterProt = Math.max(0, raw - effProt);
   const absorbed = Math.min(st.absorbRemaining, afterProt);
-  st.absorbRemaining -= absorbed;
   const final = afterProt - absorbed;
   const blockedTotal = raw - afterProt;
   const blockedByArmor = Math.min(armor, blockedTotal);
@@ -308,6 +311,7 @@ export function performAttack(rt: Runtime, attacker: BattleCardInstance): void {
     effectiveAttack: eff,
   });
   attacker.hasAttackedThisTurn = true;
+  st.absorbRemaining -= absorbed;
   target.currentHp -= final;
   emit(rt, {
     type: 'DAMAGE_DEALT',
@@ -352,7 +356,7 @@ export function performAttack(rt: Runtime, attacker: BattleCardInstance): void {
     if (state.winner !== null || attacker.currentHp <= 0) return;
   }
 
-  // Step 8: Attacker post-attack skills against Assaults (Cleave, Mark — even at 0 damage)
+  // Step 8: Attacker post-attack skills against Assaults (Cleave, Curse — even at 0 damage)
   if (target.type === 'assault' && attacker.currentHp > 0) {
     const actx: AttackReactionContext = {
       ...makeCtx(rt),

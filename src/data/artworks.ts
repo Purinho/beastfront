@@ -35,7 +35,6 @@ export const AVAILABLE_CARD_ARTWORKS: ReadonlySet<string> = new Set([
   'sw_07',
   'sw_08',
   'sw_09',
-  'sw_10',
   'sw_11',
   'sw_12',
   'sw_13',

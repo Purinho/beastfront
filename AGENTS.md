@@ -4,10 +4,16 @@ Diese Datei dient allen AI-Agenten als zentrale Orientierung für dieses Reposit
 
 ---
 
+## 0. General Instructions
+- Always answer concisely.
+
+
+---
+
 ## 1. Projekt-Überblick & Aktuelle Phase
 
 - **Projekt**: **Beastfront** — Rundenbasiertes, taktisches Auto-Battler-Kartenspiel im **Fantasy-Tierwelt-Setting** mit Deckbuilding-Elementen, inspiriert vom Spielprinzip von *Tyrant Unleashed*, als **Mobile-First-WebApp (Querformat-optimiert)** und öffentliches Web-Spiel mit asynchronem PvP.
-- **Aktuelle Phase**: **Phase 6 abgeschlossen + Phase 7A (Asynchrones PvP-Fundament) implementiert (Artworks `44/76` fertig, weitere per Timer geplant)**. Vollständiger 76-Karten-Katalog (`9` Commander + `65` Hauptkarten + `2` Tokens, Welle 1–3 aktiv via `WAVE3_RELEASE_CONFIG`), alle 38 Welle-1–3-Skills, Schlachtfeld-Effekte (`BattlegroundEffect` inkl. kuratierter Quick-Battle-Presets), Monte-Carlo-KI im Web Worker, Battle Arena mit vollständigem Event-Playback, Status-Badges & Web-Audio-SFX, DE/EN-i18n inkl. Skill-Erklärungen, Deckbuilder (`SaveDataV1`, Dual-/Quad-Fusion, Salvage, Crafting), Booster (Standard + 5 Fraktions-Booster + Pity), PvE-Kampagne (6 Kapitel / 24 Missionen), Phase-7A-Arena (Elo-Core, deterministischer Replay-Verifier `fixedEnemyRollouts = 60`, `supabase/migrations/0001_phase7_pvp.sql`, `ArenaPage`), PWA-Icons und Headless-Balancing-CLI (`npm run sim`) sind implementiert und verifiziert.
+- **Aktuelle Phase**: **Phase 8 abgeschlossen, Phase 9 & Phase 10 (1vs1 Live-PvP & Supabase Realtime) implementiert (Phase 11 Weltkarte & Prüfungsturm als nächstes)**. Vollständiger 76-Karten-Katalog (`9` Commander + `65` Hauptkarten + `2` Tokens, Welle 1–3 aktiv via `WAVE3_RELEASE_CONFIG`), alle 38 Welle-1–3-Skills, Schlachtfeld-Effekte (`BattlegroundEffect` inkl. kuratierter Quick-Battle-Presets), Monte-Carlo-KI im Web Worker, Mobile-First-3-Zonen-Battle-Arena mit 6 Biom-Kulissen & Web-Audio-SFX, In-App-Tutorial (`TutorialBanner`, `SkillIntroModal`, progressive Unlocks), DE/EN-i18n inkl. Skill-Erklärungen, Deckbuilder (`SaveDataV1`, Dual-/Quad-Fusion, Salvage, Crafting, `deckPowerScore`, Deck-Assistent), Booster (`5×`-Bündel + 3-Phasen-Animation + Pity), PvE-Kampagne (6 Kapitel / 24 Missionen), 3-Säulen-Kolosseum (Online-Live-PvP mit 25-s-Zündschnur & 6 Tier-Emotes, Freundes-Duell `BAER-42`, Asynchrone Arena mit `0001_phase7_pvp.sql` & `0002_live_pvp.sql` + Edge Functions), PWA-Icons und Headless-Balancing-CLI (`npm run sim`) sind implementiert und verifiziert.
 - **Urheberrechts- & Eigenständigkeits-Regel**: Nur die Spielmechanik dient als Inspiration. Es werden **keine** geschützten Namen, Lore-Texte, Artworks oder exakten Kartendaten aus *Tyrant Unleashed* übernommen.
 - **Sprachkonvention**: Nutzerkommunikation und Dokumentation (`/docs`) erfolgen auf **Deutsch**. Späterer Quellcode, Dateinamen und Code-Bezeichner folgen (sofern nicht anders entschieden) auf **Englisch**.
 - **Internationalisierung (i18n)**: Das Spiel-UI ist in **DE + EN** verfügbar (`src/i18n/`, `SupportedLocale`, `settings.locale` im Save, Header-Umschalter). Alle UI-Texte laufen über `useI18n()`/`translate()`; Karten-, Fraktions-, Kampagnen-, Skill- und Statusnamen liegen als Content-Mappings in `src/i18n/content/`. `src/engine/` und `src/ai/` bleiben i18n-frei (nur IDs). Neue Sprachen: `SupportedLocale` + `SUPPORTED_LOCALES` + Save-Schema-Enum erweitern, `locales/<lang>.ts` als `Record<TranslationKey, string>` und Content-Mappings ergänzen; `tests/i18n/i18n.test.ts` prüft Key-/Platzhalter-Parität und Vollständigkeit.

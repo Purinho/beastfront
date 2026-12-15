@@ -35,7 +35,7 @@ Der Tempo-Faktor gilt ausschließlich für verzögerte Offensive (`Attack` und a
 | :---: | --- | --- |
 | **1** | `Strike (2.2·X)`, `Ward (2.0·X)`, `Inspire (1.7·X)`, `Heal (1.6·X)`, `Raze (1.1·X)`, `Pierce (1.2·X)`, `Feast (1.5·min(X, Atk+1))` | `Armor = X·(1.8 + 0.12·HP)` *(nur Assault)*, `Counter (2.2·X)`, `Poison = 1.5·totalPoisonDmg(X)` (`1→1.5, 2→4.5, 3→6.0, 4→10.5`), `Wall` (`+3.0` in `Power_Wall`) |
 | **2** | `Enfeeble (2.0·X)`, `Weaken (1.7·X)`, `Snare C (6.0/C)`, `Berserk (2.6·X)`, `Cleave (2.2·X)`, `Frenzy C ((1.5·Atk+2.0)/C)`, `Defiance (1.5·X)`, `Pack (2.0·X)`, `Mend (2.2·X)`, `Fortify (2.6·X)` | `Acid (2.0·X)`, `Evade (2.6·X)` |
-| **3** | `Harmony (2.0·X)`, `Unleash N (2.2·N)`, `Empower S X (2.0·X)`, `Silence (2.2·X)`, `Wither (1.6·X)`, `Sap (2.0·X)`, `Mark (2.0·X)`, `Barrage (1.7·X)`, `Venom (2.4·X)`, `Summon` (`Single 4.5 / Dual 6.0 / Quad 7.5`) | `Absorb (1.4·X)`, `Barrier (2.2·X)`, `Reflect (2.8·X)`, `Vengeance (2.0·X)`, `Cripple (1.8·X)` |
+| **3** | `Harmony (2.0·X)`, `Unleash N (2.2·N)`, `Empower S X (2.0·X)`, `Silence (2.2·X)`, `Wither (1.6·X)`, `Sap (2.0·X)`, `Curse (2.0·X)`, `Barrage (1.7·X)`, `Venom (2.4·X)`, `Summon` (`Single 4.5 / Dual 6.0 / Quad 7.5`) | `Absorb (1.4·X)`, `Barrier (2.2·X)`, `Reflect (2.8·X)`, `Vengeance (2.0·X)`, `Cripple (1.8·X)` |
 
 *Notations-Konvention (1:1 auf `docs/12` `SkillId` & `FactionId`):*
 `[On Play: | On Death:] <SkillId> [All] [<factionId>] [<targetSkillId>|<summonCardId>] [<X|N>] [C<cooldown>]`.
@@ -392,7 +392,7 @@ Format pro Level: `ATK/HP [Skills]` (bei Structures `0/HP [Skills]`). `Delay` is
   | Single | `4/6 [Cleave 1, Pierce 1]` | `4/6 [Cleave 1, Pierce 2]` | `5/6 [Cleave 1, Pierce 2]` | `5/7 [Cleave 1, Pierce 2]` |
   | Dual | `5/7 [Cleave 1, Pierce 3]` | `5/8 [Cleave 1, Pierce 3]` | `6/8 [Cleave 1, Pierce 3]` | `6/9 [Cleave 1, Pierce 3]` |
   | Quad | `6/9 [Cleave 1, Pierce 3]` | `7/9 [Cleave 1, Pierce 3]` | `7/9 [Cleave 2, Pierce 3]` | `7/9 [Cleave 3, Pierce 3]` |
-- **`sw_10` — Klingen-Luchs** (`Assault`, `Epic`, `Delay 1`, *Sturmschwinge*):
+- **`sw_10` — Sturm-Gepard** (`Assault`, `Epic`, `Delay 1`, *Sturmschwinge*):
   | Tier | L1 | L2 | L3 | L4 | L5 |
   | --- | --- | --- | --- | --- | --- |
   | Single | `4/4 [Frenzy C2, Evade 1]` | `4/5 [Frenzy C2, Evade 1]` | `4/6 [Frenzy C2, Evade 1]` | `4/7 [Frenzy C2, Evade 1]` | `5/7 [Frenzy C2, Evade 1]` |
@@ -490,19 +490,19 @@ Format pro Level: `ATK/HP [Skills]` (bei Structures `0/HP [Skills]`). `Delay` is
   | Single | `4/7 [On Play: Strike 2, Barrage 2, Pierce 1]` | `4/8 [On Play: Strike 2, Barrage 2, Pierce 1]` | `4/8 [On Play: Strike 2, Barrage 2, Pierce 2]` | `4/9 [On Play: Strike 2, Barrage 2, Pierce 2]` | `4/9 [On Play: Strike 2, Barrage 3, Pierce 2]` | `4/10 [On Play: Strike 2, Barrage 3, Pierce 2]` |
   | Dual | `4/10 [On Play: Strike 2, Barrage 3, Pierce 2]` | `4/10 [On Play: Strike 2, Barrage 3, Pierce 3]` | `4/11 [On Play: Strike 2, Barrage 3, Pierce 3]` | `5/11 [On Play: Strike 2, Barrage 3, Pierce 3]` | `5/12 [On Play: Strike 2, Barrage 3, Pierce 3]` | `5/12 [On Play: Strike 2, Barrage 4, Pierce 3]` |
   | Quad | `5/12 [On Play: Strike 2, Barrage 4, Pierce 3]` | `5/13 [On Play: Strike 2, Barrage 4, Pierce 3]` | `6/13 [On Play: Strike 2, Barrage 4, Pierce 3]` | `6/14 [On Play: Strike 2, Barrage 4, Pierce 3]` | `6/14 [On Play: Strike 3, Barrage 4, Pierce 3]` | `6/14 [On Play: Strike 3, Barrage 4, Pierce 4]` |
-- **`vf_12` — Mal-Hyäne** (`Assault`, `Epic`, `Delay 1`, *Giftzahn-Klan*):
+- **`vf_12` — Fluch-Hyäne** (`Assault`, `Epic`, `Delay 1`, *Giftzahn-Klan*):
   | Tier | L1 | L2 | L3 | L4 | L5 |
   | --- | --- | --- | --- | --- | --- |
-  | Single | `3/5 [Mark 1, Venom 2]` | `4/5 [Mark 1, Venom 2]` | `4/6 [Mark 1, Venom 2]` | `4/6 [Mark 2, Venom 2]` | `4/7 [Mark 2, Venom 2]` |
-  | Dual | `4/7 [Mark 2, Venom 2]` | `4/8 [Mark 2, Venom 2]` | `4/9 [Mark 2, Venom 2]` | `5/9 [Mark 2, Venom 2]` | `5/10 [Mark 2, Venom 2]` |
-  | Quad | `5/10 [Mark 2, Venom 2]` | `5/10 [Mark 3, Venom 2]` | `5/11 [Mark 3, Venom 2]` | `5/11 [Mark 3, Venom 3]` | `5/12 [Mark 3, Venom 3]` |
+  | Single | `3/5 [Curse 1, Venom 2]` | `4/5 [Curse 1, Venom 2]` | `4/6 [Curse 1, Venom 2]` | `4/6 [Curse 2, Venom 2]` | `4/7 [Curse 2, Venom 2]` |
+  | Dual | `4/7 [Curse 2, Venom 2]` | `4/8 [Curse 2, Venom 2]` | `4/9 [Curse 2, Venom 2]` | `5/9 [Curse 2, Venom 2]` | `5/10 [Curse 2, Venom 2]` |
+  | Quad | `5/10 [Curse 2, Venom 2]` | `5/10 [Curse 3, Venom 2]` | `5/11 [Curse 3, Venom 2]` | `5/11 [Curse 3, Venom 3]` | `5/12 [Curse 3, Venom 3]` |
 - **`vf_13` — Gift-Basilisk** (`Assault`, `Legendary`, `Delay 2`, *Giftzahn-Klan*):
   | Tier | L1 | L2 | L3 | L4 | L5 | L6 |
   | --- | --- | --- | --- | --- | --- | --- |
-  | Single | `3/6 [Venom 1, Mark 1, On Death: Poison All 2]` | `3/7 [Venom 1, Mark 1, On Death: Poison All 2]` | `3/8 [Venom 1, Mark 1, On Death: Poison All 2]` | `3/9 [Venom 1, Mark 1, On Death: Poison All 2]` | `3/10 [Venom 1, Mark 1, On Death: Poison All 2]` | `3/11 [Venom 1, Mark 1, On Death: Poison All 2]` |
-  | Dual | `3/11 [Venom 1, Mark 1, On Death: Poison All 2]` | `3/12 [Venom 1, Mark 1, On Death: Poison All 2]` | `4/12 [Venom 1, Mark 1, On Death: Poison All 2]` | `4/13 [Venom 1, Mark 1, On Death: Poison All 2]` | `4/14 [Venom 1, Mark 1, On Death: Poison All 2]` | `4/14 [Venom 1, Mark 2, On Death: Poison All 2]` |
-  | Quad | `4/14 [Venom 1, Mark 2, On Death: Poison All 2]` | `4/15 [Venom 1, Mark 2, On Death: Poison All 2]` | `4/16 [Venom 1, Mark 2, On Death: Poison All 2]` | `5/16 [Venom 1, Mark 2, On Death: Poison All 2]` | `5/16 [Venom 1, Mark 3, On Death: Poison All 2]` | `5/16 [Venom 2, Mark 3, On Death: Poison All 2]` |
-- **`hh_09` — Fluch-Mantis** (`Assault`, `Epic`, `Delay 2`, *Tiefschwarm*):
+  | Single | `3/6 [Venom 1, Curse 1, On Death: Poison All 2]` | `3/7 [Venom 1, Curse 1, On Death: Poison All 2]` | `3/8 [Venom 1, Curse 1, On Death: Poison All 2]` | `3/9 [Venom 1, Curse 1, On Death: Poison All 2]` | `3/10 [Venom 1, Curse 1, On Death: Poison All 2]` | `3/11 [Venom 1, Curse 1, On Death: Poison All 2]` |
+  | Dual | `3/11 [Venom 1, Curse 1, On Death: Poison All 2]` | `3/12 [Venom 1, Curse 1, On Death: Poison All 2]` | `4/12 [Venom 1, Curse 1, On Death: Poison All 2]` | `4/13 [Venom 1, Curse 1, On Death: Poison All 2]` | `4/14 [Venom 1, Curse 1, On Death: Poison All 2]` | `4/14 [Venom 1, Curse 2, On Death: Poison All 2]` |
+  | Quad | `4/14 [Venom 1, Curse 2, On Death: Poison All 2]` | `4/15 [Venom 1, Curse 2, On Death: Poison All 2]` | `4/16 [Venom 1, Curse 2, On Death: Poison All 2]` | `5/16 [Venom 1, Curse 2, On Death: Poison All 2]` | `5/16 [Venom 1, Curse 3, On Death: Poison All 2]` | `5/16 [Venom 2, Curse 3, On Death: Poison All 2]` |
+- **`hh_09` — Bann-Mantis** (`Assault`, `Epic`, `Delay 2`, *Tiefschwarm*):
   | Tier | L1 | L2 | L3 | L4 | L5 |
   | --- | --- | --- | --- | --- | --- |
   | Single | `4/7 [Silence 1, Sap 2]` | `5/7 [Silence 1, Sap 2]` | `5/8 [Silence 1, Sap 2]` | `6/8 [Silence 1, Sap 2]` | `6/9 [Silence 1, Sap 2]` |
