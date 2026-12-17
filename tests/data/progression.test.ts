@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getProgressionUnlocks, isCampaignChapterUnlocked } from '@/data/progression';
-import { WAVE1_RELEASE_CONFIG } from '@/data/releaseConfig';
+import { WAVE1_RELEASE_CONFIG, WAVE3_RELEASE_CONFIG } from '@/data/releaseConfig';
 import { createInitialSaveData, parseSaveData } from '@/store/saveSchema';
 
 describe('progressive unlocks', () => {
@@ -89,17 +89,21 @@ describe('progressive unlocks', () => {
       },
     };
     expect(isCampaignChapterUnlocked('chapter_3', regionTwoBoss)).toBe(true);
-    expect(isCampaignChapterUnlocked('chapter_4', regionTwoBoss)).toBe(true);
+    expect(isCampaignChapterUnlocked('chapter_4', regionTwoBoss, WAVE3_RELEASE_CONFIG)).toBe(true);
     expect(isCampaignChapterUnlocked('chapter_4', regionTwoBoss, WAVE1_RELEASE_CONFIG)).toBe(false);
-    expect(isCampaignChapterUnlocked('chapter_5', regionTwoBoss)).toBe(false);
+    expect(isCampaignChapterUnlocked('chapter_5', regionTwoBoss, WAVE3_RELEASE_CONFIG)).toBe(false);
     expect(
-      isCampaignChapterUnlocked('chapter_5', {
-        ...regionTwoBoss,
-        campaignProgress: {
-          ...regionTwoBoss.campaignProgress,
-          completedMissionIds: ['c1_m4', 'c2_m4', 'c4_m4'],
+      isCampaignChapterUnlocked(
+        'chapter_5',
+        {
+          ...regionTwoBoss,
+          campaignProgress: {
+            ...regionTwoBoss.campaignProgress,
+            completedMissionIds: ['c1_m4', 'c2_m4', 'c4_m4'],
+          },
         },
-      })
+        WAVE3_RELEASE_CONFIG
+      )
     ).toBe(true);
   });
 

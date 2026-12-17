@@ -14,7 +14,9 @@ if (
   (window.location.protocol === 'https:' || window.location.hostname === 'localhost')
 ) {
   window.addEventListener('load', () => {
-    void navigator.serviceWorker.register('/sw.js').catch(() => {
+    const baseUrl =
+      (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
+    void navigator.serviceWorker.register(`${baseUrl}sw.js`).catch(() => {
       /* ignore service worker registration errors */
     });
   });

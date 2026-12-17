@@ -51,5 +51,7 @@ export const AVAILABLE_CARD_ARTWORKS: ReadonlySet<string> = new Set([
 
 export function getCardArtworkUrl(definitionId: string): string | null {
   if (!AVAILABLE_CARD_ARTWORKS.has(definitionId)) return null;
-  return `/artworks/cards/${definitionId}.jpg`;
+  const baseUrl =
+    (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
+  return `${baseUrl}artworks/cards/${definitionId}.jpg`;
 }

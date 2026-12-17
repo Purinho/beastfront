@@ -1,9 +1,9 @@
-const CACHE_NAME = 'beastfront-shell-v1';
+const CACHE_NAME = 'beastfront-shell-v2';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(['/', '/manifest.webmanifest']))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(['./', './manifest.webmanifest']))
   );
 });
 
@@ -33,6 +33,6 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then((hit) => hit || caches.match('/')))
+      .catch(() => caches.match(req).then((hit) => hit || caches.match('./')))
   );
 });
