@@ -157,9 +157,14 @@ export function CollectionCardModal({
       setConfirmSalvage(true);
       return;
     }
+    const remainingAfterSalvage = ownedCount - 1;
     const res = salvageCard(definitionId, tier, effectiveLevel);
     if (res.ok) {
       setConfirmSalvage(false);
+      if (remainingAfterSalvage <= 0) {
+        onClose();
+        return;
+      }
       setFeedback(t('collection.salvagedToast', { sp: res.spGain }));
     } else {
       setFeedback(res.reason);
