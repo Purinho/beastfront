@@ -4,15 +4,18 @@ import { effectiveAttack, hasSkill, skillValue, sumAmounts } from '@/engine/stat
 import type { BattleCardInstance } from '@/engine/types';
 import { useI18n } from '@/i18n/useI18n';
 import type { Popup } from '@/store/useBattleStore';
+import { CardTargetFxOverlay, type CardTargetFx } from './BattleFxOverlay';
 import { CardFrame } from './CardFrame';
 
 interface Props {
   card: BattleCardInstance;
   turnNumber?: number;
   popups?: readonly Popup[];
+  targetFx?: CardTargetFx | null;
   attacking?: boolean;
   activating?: boolean;
   hit?: boolean;
+  blocked?: boolean;
   selected?: boolean;
   dimmed?: boolean;
   size?: 'field' | 'hand' | 'commander';
@@ -37,9 +40,11 @@ export function BattleCard({
   card,
   turnNumber,
   popups = [],
+  targetFx = null,
   attacking,
   activating = false,
   hit,
+  blocked = false,
   selected = false,
   dimmed,
   size = 'field',
@@ -71,7 +76,7 @@ export function BattleCard({
       animate={{
         y: lungeY,
         x: hit ? [0, -5, 5, -3, 0] : 0,
-        scale: attacking ? 1.06 : activating ? 1.04 : 1,
+        scale: attacking ? 1.06 : blocked ? [1, 1.06, 1] : activating ? 1.04 : 1,
         opacity: dimmed ? 0.55 : 1,
       }}
       transition={{ duration: 0.22 }}
@@ -125,6 +130,8 @@ export function BattleCard({
         selected={selected}
         activating={activating}
       />
+
+      <CardTargetFxOverlay fx={targetFx} />
 
       {popups.map((p) => (
         <motion.span

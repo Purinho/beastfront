@@ -46,6 +46,52 @@ export const SKILL_NAMES_DE: Readonly<Record<SkillId, string>> = {
   Venom: 'Toxin',
 };
 
+export const SKILL_NAMES_EN: Readonly<Record<SkillId, string>> = {
+  // Wave 1 (11 Starter)
+  Strike: 'Strike',
+  Heal: 'Heal',
+  Armor: 'Armor',
+  Ward: 'Ward',
+  Inspire: 'Inspire',
+  Pierce: 'Pierce',
+  Feast: 'Feast',
+  Poison: 'Poison',
+  Raze: 'Raze',
+  Counter: 'Counter',
+  Wall: 'Wall',
+
+  // Wave 2 (12 Expansion)
+  Enfeeble: 'Enfeeble',
+  Weaken: 'Weaken',
+  Snare: 'Snare',
+  Acid: 'Acid',
+  Berserk: 'Berserk',
+  Cleave: 'Cleave',
+  Frenzy: 'Frenzy',
+  Defiance: 'Defiance',
+  Pack: 'Pack',
+  Evade: 'Evade',
+  Mend: 'Mend',
+  Fortify: 'Fortify',
+
+  // Wave 3 (15 Expert)
+  Harmony: 'Harmony',
+  Unleash: 'Unleash',
+  Absorb: 'Absorb',
+  Barrier: 'Barrier',
+  Reflect: 'Reflect',
+  Vengeance: 'Vengeance',
+  Summon: 'Summon',
+  Empower: 'Empower',
+  Silence: 'Silence',
+  Wither: 'Wither',
+  Sap: 'Sap',
+  Cripple: 'Cripple',
+  Curse: 'Curse',
+  Barrage: 'Barrage',
+  Venom: 'Venom',
+};
+
 export const STATUS_NAMES_DE: Readonly<Record<BattleStatusKind, string>> = {
   poison: 'Gift',
   inspire: 'Ansporn',

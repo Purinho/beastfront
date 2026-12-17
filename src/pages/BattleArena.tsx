@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { BattleCard } from '@/components/BattleCard';
-import { BattleFxOverlay } from '@/components/BattleFxOverlay';
+import { getCardTargetFx } from '@/components/BattleFxOverlay';
 import { BiomeArenaBackdrop } from '@/components/BiomeArenaBackdrop';
 import { CardDetailModal } from '@/components/CardDetailModal';
 import { CombatLogDrawer } from '@/components/CombatLogDrawer';
@@ -474,14 +474,23 @@ export function BattleArena({ onNavigate }: NavProps) {
       size={size}
       overlapLeft={overlapLeft}
       popups={popups.filter((p) => p.targetId === c.instanceId)}
+      targetFx={getCardTargetFx(currentEvent, c.instanceId)}
       attacking={currentEvent?.type === 'ATTACK_DECLARED' && currentEvent.attackerId === c.instanceId}
       activating={
         activatingCardId === c.instanceId ||
         (currentEvent?.type === 'SKILL_ACTIVATED' && currentEvent.sourceId === c.instanceId)
       }
       hit={
-        (currentEvent?.type === 'DAMAGE_DEALT' && currentEvent.targetId === c.instanceId) ||
+        (currentEvent?.type === 'DAMAGE_DEALT' &&
+          currentEvent.targetId === c.instanceId &&
+          currentEvent.finalAmount > 0) ||
         (currentEvent?.type === 'POISON_TICKED' && currentEvent.targetId === c.instanceId)
+      }
+      blocked={
+        currentEvent?.type === 'DAMAGE_DEALT' &&
+        currentEvent.targetId === c.instanceId &&
+        currentEvent.finalAmount === 0 &&
+        currentEvent.blockedByArmor + currentEvent.blockedByWard + currentEvent.blockedByAbsorb > 0
       }
       dimmed={c.currentHp <= 0}
       onClick={() => {
@@ -759,8 +768,6 @@ export function BattleArena({ onNavigate }: NavProps) {
         transition={{ duration: 0.24 }}
         className="relative z-10 mx-auto flex min-h-0 w-full max-w-[1440px] flex-1 gap-2 p-1.5 tall-landscape:gap-4 tall-landscape:p-3"
       >
-        <BattleFxOverlay event={currentEvent} />
-
         {/* Left Column: Commanders (+ Compact Control Cluster in compact-landscape) */}
         <div
           className={

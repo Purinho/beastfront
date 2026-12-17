@@ -146,12 +146,13 @@ export function DeckBuilderPage({ onNavigate }: Props) {
     const needle = search.trim().toLowerCase();
     return COMMANDERS.filter((c) => {
       if (!save.commanders[c.id]) return false;
+      if (c.id === deck.commanderId) return false;
       if (factionFilter !== 'all' && c.faction !== factionFilter) return false;
       if (rarityFilter !== 'all' && c.rarity !== rarityFilter) return false;
       if (needle && !cardName(c.id, c.name).toLowerCase().includes(needle)) return false;
       return true;
     });
-  }, [collectionTab, save.commanders, factionFilter, rarityFilter, search, cardName]);
+  }, [collectionTab, save.commanders, deck.commanderId, factionFilter, rarityFilter, search, cardName]);
 
   const collectionEntries = useMemo(() => {
     if (collectionTab === 'commanders') return [];
@@ -165,6 +166,9 @@ export function DeckBuilderPage({ onNavigate }: Props) {
       })
       .filter((item): item is NonNullable<typeof item> => item !== null)
       .filter(({ entry, def, stats }) => {
+        const exactUsed =
+          deckCountByExact.get(`${def.id}|${entry.fusionTier}|${entry.level}`) ?? 0;
+        if (entry.count - exactUsed <= 0) return false;
         if (factionFilter !== 'all' && def.faction !== factionFilter) return false;
         if (typeFilter !== 'all' && def.type !== typeFilter) return false;
         if (rarityFilter !== 'all' && def.rarity !== rarityFilter) return false;
@@ -202,6 +206,7 @@ export function DeckBuilderPage({ onNavigate }: Props) {
   }, [
     collectionTab,
     save.inventory,
+    deckCountByExact,
     typeFilter,
     factionFilter,
     rarityFilter,
@@ -1267,7 +1272,7 @@ export function DeckBuilderPage({ onNavigate }: Props) {
                   </button>
                   <div className="flex h-[22px] shrink-0 items-center justify-between gap-1 border-t border-[#7C5832]/50 bg-[#16100C] px-1.5 text-[10px] tall-landscape:h-[28px] tall-landscape:text-[11px]">
                     <span className="truncate font-semibold text-[#D6D3D1]">
-                      {entry.count}× ({remaining})
+                      {remaining}×
                     </span>
                     <button
                       type="button"

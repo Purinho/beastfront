@@ -372,13 +372,20 @@ export function ShopPage({ onNavigate }: Props) {
 
       {/* Selection vs. Pack Opening Stage */}
       {pulls === null ? (
-        <div className="grid min-h-0 flex-1 grid-cols-2 gap-2.5 tall-landscape:gap-4">
+        <div className="grid min-h-0 flex-1 grid-cols-2 gap-2.5 tall-landscape:mx-auto tall-landscape:my-auto tall-landscape:w-full tall-landscape:max-w-4xl tall-landscape:flex-none tall-landscape:items-stretch tall-landscape:gap-4">
           {/* Standard Booster (1x & 5x) */}
-          <div className="adventure-panel flex min-h-0 flex-col justify-between gap-2 rounded-2xl border p-3 tall-landscape:p-4">
+          <div className="adventure-panel flex min-h-0 flex-col justify-between gap-2 rounded-2xl border p-3 tall-landscape:justify-start tall-landscape:gap-4 tall-landscape:p-5">
             <div className="flex min-h-0 items-center gap-3">
-              <div className="shrink-0">
+              <button
+                type="button"
+                disabled={!isTutorialFreePack && save.gold < stdCost}
+                onClick={() => handleBuy(undefined, 1)}
+                aria-label={t('shop.standardBooster')}
+                title={t('shop.standardBooster')}
+                className="shrink-0 cursor-pointer rounded-xl bg-transparent p-1 transition-transform hover:scale-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
+              >
                 <BoosterPackSvg />
-              </div>
+              </button>
               <div className="min-w-0">
                 <h2 className="text-sm font-extrabold text-[#FDE68A] tall-landscape:text-lg">
                   {t('shop.standardBooster')}
@@ -421,7 +428,7 @@ export function ShopPage({ onNavigate }: Props) {
           </div>
 
           {/* Faction Boosters (1x & 5x per Faction) */}
-          <div className="adventure-panel flex min-h-0 flex-col justify-between gap-2 rounded-2xl border p-3 tall-landscape:p-4">
+          <div className="adventure-panel flex min-h-0 flex-col justify-between gap-2 rounded-2xl border p-3 tall-landscape:justify-start tall-landscape:gap-3 tall-landscape:p-5">
             <div>
               <h2 className="text-sm font-extrabold text-[#FDE68A] tall-landscape:text-lg">
                 {t('shop.factionBooster')}
@@ -431,15 +438,20 @@ export function ShopPage({ onNavigate }: Props) {
               </p>
             </div>
             {factionBoostersUnlocked ? (
-              <div className="grid min-h-0 flex-1 grid-cols-2 gap-1.5 sm:grid-cols-3">
+              <div className="grid min-h-0 flex-1 grid-cols-2 gap-1.5 sm:grid-cols-3 tall-landscape:flex-none tall-landscape:auto-rows-min">
                 {activeFactionBoosters.map((fid) => (
                   <div
                     key={fid}
                     className="flex min-h-0 flex-col justify-between gap-1 rounded-xl border border-[#7C5832] bg-[#1C1410]/90 p-1.5 text-xs"
                   >
-                    <span className="flex items-center justify-center gap-1 truncate font-bold text-[#F5EBD6]">
+                    <button
+                      type="button"
+                      disabled={save.gold < facCost}
+                      onClick={() => handleBuy(fid, 1)}
+                      className="flex w-full cursor-pointer items-center justify-center gap-1 truncate rounded-md px-1 py-0.5 font-bold text-[#F5EBD6] transition-colors hover:bg-[#3A261A]/80 hover:text-[#FDE68A] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
                       <FactionEmblem faction={fid} size={13} /> {factionName(fid)}
-                    </span>
+                    </button>
                     <div className="flex gap-1">
                       <button
                         type="button"
@@ -577,29 +589,33 @@ export function ShopPage({ onNavigate }: Props) {
                     setSwipeStartX(null);
                   }}
                   onPointerCancel={() => setSwipeStartX(null)}
-                  animate={
-                    packStage === 'tearing'
-                      ? { scale: 1.06 }
-                      : { rotate: [0, -2.5, 2.5, -1.5, 0] }
-                  }
-                  transition={
-                    packStage === 'tearing'
-                      ? { duration: 0.2 }
-                      : { repeat: Infinity, duration: 2.2 }
-                  }
-                  whileHover={{ scale: 1.06 }}
-                  whileTap={{ scale: 0.94 }}
-                  className="flex flex-col items-center gap-2 rounded-2xl bg-transparent p-2"
+                  className="relative flex min-h-0 w-full flex-1 cursor-pointer select-none flex-col items-center justify-center gap-2 rounded-2xl bg-transparent p-2"
                 >
-                  <BoosterPackSvg
-                    faction={lastFaction}
-                    tearing={packStage === 'tearing'}
-                    count={packCount}
-                    teaseRarity={teaseRarity}
-                  />
-                  <span className="rounded-full bg-gradient-to-r from-[#D97706] to-[#F59E0B] px-4 py-1 text-xs font-extrabold text-[#1C1917] shadow-lg">
-                    ✨ {t('shop.tearPackBtn')}
-                  </span>
+                  <motion.div
+                    animate={
+                      packStage === 'tearing'
+                        ? { scale: 1.06 }
+                        : { rotate: [0, -2.5, 2.5, -1.5, 0] }
+                    }
+                    transition={
+                      packStage === 'tearing'
+                        ? { duration: 0.2 }
+                        : { repeat: Infinity, duration: 2.2 }
+                    }
+                    whileHover={{ scale: 1.06 }}
+                    whileTap={{ scale: 0.94 }}
+                    className="flex flex-col items-center gap-2"
+                  >
+                    <BoosterPackSvg
+                      faction={lastFaction}
+                      tearing={packStage === 'tearing'}
+                      count={packCount}
+                      teaseRarity={teaseRarity}
+                    />
+                    <span className="rounded-full bg-gradient-to-r from-[#D97706] to-[#F59E0B] px-4 py-1 text-xs font-extrabold text-[#1C1917] shadow-lg">
+                      ✨ {t('shop.tearPackBtn')}
+                    </span>
+                  </motion.div>
                 </motion.button>
               </motion.div>
             ) : (

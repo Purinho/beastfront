@@ -23,12 +23,22 @@ import {
   type TranslationKey,
 } from '@/i18n';
 import {
+  CHAPTER_TEXT_DE,
   CHAPTER_TEXT_EN,
+  DECK_NAMES_DE,
+  DECK_NAMES_EN,
+  FACTION_TEXT_DE,
   FACTION_TEXT_EN,
+  MISSION_TEXT_DE,
   MISSION_TEXT_EN,
-} from '@/i18n/content/campaign.en';
-import { CARD_NAMES_EN } from '@/i18n/content/cards.en';
-import { SKILL_NAMES_DE, STATUS_NAMES_DE, STATUS_NAMES_EN } from '@/i18n/content/skills.de';
+} from '@/i18n/content/campaign';
+import { CARD_NAMES_DE, CARD_NAMES_EN } from '@/i18n/content/cards';
+import {
+  SKILL_NAMES_DE,
+  SKILL_NAMES_EN,
+  STATUS_NAMES_DE,
+  STATUS_NAMES_EN,
+} from '@/i18n/content/skills';
 import { CODEX_TEXT_DE, SPEAKER_NAMES_DE, STORY_TEXT_DE } from '@/i18n/content/story.de';
 import { CODEX_TEXT_EN, SPEAKER_NAMES_EN, STORY_TEXT_EN } from '@/i18n/content/story.en';
 import { createInitialSaveData, parseSaveData } from '@/store/saveSchema';
@@ -55,41 +65,57 @@ describe('i18n bundles and content coverage', () => {
     }
   });
 
-  it('provides English names for all 94 cards, commanders, and tokens', () => {
+  it('provides DE and EN names for all 94 cards, commanders, and tokens', () => {
     const catalogIds = new Set(ALL_CARDS.map((c) => c.id));
+    expect(Object.keys(CARD_NAMES_DE).sort()).toEqual(Object.keys(CARD_NAMES_EN).sort());
     for (const c of ALL_CARDS) {
+      const deName = CARD_NAMES_DE[c.id];
       const enName = CARD_NAMES_EN[c.id];
+      expect(deName, `missing DE name for ${c.id}`).toBeTruthy();
       expect(enName, `missing EN name for ${c.id}`).toBeTruthy();
       expect(getCardName(c.id, c.name, 'en')).toBe(enName);
-      expect(getCardName(c.id, c.name, 'de')).toBe(c.name);
+      expect(getCardName(c.id, c.name, 'de')).toBe(deName);
     }
     for (const id of Object.keys(CARD_NAMES_EN)) {
       expect(catalogIds.has(id), `obsolete CARD_NAMES_EN entry ${id}`).toBe(true);
     }
   });
 
-  it('provides localized text for all factions, campaign chapters, and missions', () => {
+  it('provides DE and EN text for all factions, campaign chapters, missions, and builtin decks', () => {
+    expect(Object.keys(FACTION_TEXT_DE).sort()).toEqual(Object.keys(FACTION_TEXT_EN).sort());
+    expect(Object.keys(CHAPTER_TEXT_DE).sort()).toEqual(Object.keys(CHAPTER_TEXT_EN).sort());
+    expect(Object.keys(MISSION_TEXT_DE).sort()).toEqual(Object.keys(MISSION_TEXT_EN).sort());
+    expect(Object.keys(DECK_NAMES_DE).sort()).toEqual(Object.keys(DECK_NAMES_EN).sort());
+
     for (const fid of ALL_FACTION_IDS) {
+      expect(FACTION_TEXT_DE[fid].name.length).toBeGreaterThan(0);
       expect(FACTION_TEXT_EN[fid].name.length).toBeGreaterThan(0);
+      expect(getFactionName(fid, 'de')).toBe(FACTION_TEXT_DE[fid].name);
       expect(getFactionName(fid, 'en')).toBe(FACTION_TEXT_EN[fid].name);
     }
 
     for (const ch of CAMPAIGN_CHAPTERS) {
+      expect(CHAPTER_TEXT_DE[ch.id], `missing chapter DE ${ch.id}`).toBeDefined();
       expect(CHAPTER_TEXT_EN[ch.id], `missing chapter EN ${ch.id}`).toBeDefined();
+      expect(getChapterText(ch, 'de').name).toBe(CHAPTER_TEXT_DE[ch.id]!.name);
       expect(getChapterText(ch, 'en').name).toBe(CHAPTER_TEXT_EN[ch.id]!.name);
     }
 
     for (const m of ALL_CAMPAIGN_MISSIONS) {
+      expect(MISSION_TEXT_DE[m.id], `missing mission DE ${m.id}`).toBeDefined();
       expect(MISSION_TEXT_EN[m.id], `missing mission EN ${m.id}`).toBeDefined();
+      expect(getMissionText(m, 'de').name).toBe(MISSION_TEXT_DE[m.id]!.name);
       expect(getMissionText(m, 'en').name).toBe(MISSION_TEXT_EN[m.id]!.name);
     }
   });
 
-  it('provides German translations and DE/EN descriptions for all 38 skills, 15 statuses, and curated BGEs', () => {
+  it('provides DE and EN translations and descriptions for all 38 skills, 15 statuses, and curated BGEs', () => {
+    expect(Object.keys(SKILL_NAMES_DE).sort()).toEqual(Object.keys(SKILL_NAMES_EN).sort());
     for (const skillId of WAVE3_SKILLS) {
       expect(SKILL_NAMES_DE[skillId].trim().length, skillId).toBeGreaterThan(0);
+      expect(SKILL_NAMES_EN[skillId].trim().length, skillId).toBeGreaterThan(0);
       expect(getSkillName(skillId, 'de')).toBe(SKILL_NAMES_DE[skillId]);
-      expect(getSkillName(skillId, 'en')).toBe(skillId);
+      expect(getSkillName(skillId, 'en')).toBe(SKILL_NAMES_EN[skillId]);
       expect(getSkillDescription(skillId, 'de').trim().length, `de desc ${skillId}`).toBeGreaterThan(0);
       expect(getSkillDescription(skillId, 'en').trim().length, `en desc ${skillId}`).toBeGreaterThan(0);
     }
