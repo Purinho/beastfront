@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { skillLabel } from '@/components/skillLabel';
 import { CURATED_BGES } from '@/data/bges';
 import { ALL_CAMPAIGN_MISSIONS, CAMPAIGN_CHAPTERS } from '@/data/campaign';
+import { CODEX_ENTRIES, STORY_SPEAKERS } from '@/data/campaignStory';
 import { ALL_CARDS } from '@/data/cards';
 import { ALL_FACTION_IDS } from '@/data/factions';
 import { WAVE3_SKILLS } from '@/data/releaseConfig';
@@ -28,6 +29,8 @@ import {
 } from '@/i18n/content/campaign.en';
 import { CARD_NAMES_EN } from '@/i18n/content/cards.en';
 import { SKILL_NAMES_DE, STATUS_NAMES_DE, STATUS_NAMES_EN } from '@/i18n/content/skills.de';
+import { CODEX_TEXT_DE, SPEAKER_NAMES_DE, STORY_TEXT_DE } from '@/i18n/content/story.de';
+import { CODEX_TEXT_EN, SPEAKER_NAMES_EN, STORY_TEXT_EN } from '@/i18n/content/story.en';
 import { createInitialSaveData, parseSaveData } from '@/store/saveSchema';
 
 function extractPlaceholders(text: string): string[] {
@@ -52,7 +55,7 @@ describe('i18n bundles and content coverage', () => {
     }
   });
 
-  it('provides English names for all 76 cards, commanders, and tokens', () => {
+  it('provides English names for all 94 cards, commanders, and tokens', () => {
     const catalogIds = new Set(ALL_CARDS.map((c) => c.id));
     for (const c of ALL_CARDS) {
       const enName = CARD_NAMES_EN[c.id];
@@ -157,5 +160,43 @@ describe('i18n bundles and content coverage', () => {
     const resEn = parseSaveData(JSON.stringify(enSave));
     expect(resEn.ok).toBe(true);
     if (resEn.ok) expect(resEn.data.settings.locale).toBe('en');
+  });
+
+  it('provides DE and EN story texts, speakers, and all 27 codex entries with 100% key parity', () => {
+    expect(CODEX_ENTRIES).toHaveLength(27);
+    expect(Object.keys(STORY_TEXT_DE).sort()).toEqual(Object.keys(STORY_TEXT_EN).sort());
+    expect(Object.keys(CODEX_TEXT_DE).sort()).toEqual(Object.keys(CODEX_TEXT_EN).sort());
+    expect(Object.keys(SPEAKER_NAMES_DE).sort()).toEqual(Object.keys(SPEAKER_NAMES_EN).sort());
+
+    for (const spId of Object.keys(STORY_SPEAKERS)) {
+      expect(SPEAKER_NAMES_DE[spId], `missing DE speaker ${spId}`).toBeTruthy();
+      expect(SPEAKER_NAMES_EN[spId], `missing EN speaker ${spId}`).toBeTruthy();
+    }
+    for (const entry of CODEX_ENTRIES) {
+      expect(CODEX_TEXT_DE[entry.id]?.text.length, `missing DE codex ${entry.id}`).toBeGreaterThan(0);
+      expect(CODEX_TEXT_EN[entry.id]?.text.length, `missing EN codex ${entry.id}`).toBeGreaterThan(0);
+    }
+    for (const m of ALL_CAMPAIGN_MISSIONS) {
+      expect(STORY_TEXT_DE[m.story.briefingTextKey], `missing DE briefing ${m.id}`).toBeTruthy();
+      expect(STORY_TEXT_EN[m.story.briefingTextKey], `missing EN briefing ${m.id}`).toBeTruthy();
+      if (m.puzzle) {
+        expect(STORY_TEXT_DE[m.puzzle.hintTextKey], `missing DE hint ${m.id}`).toBeTruthy();
+        expect(STORY_TEXT_EN[m.puzzle.hintTextKey], `missing EN hint ${m.id}`).toBeTruthy();
+      }
+      if (m.boss) {
+        expect(STORY_TEXT_DE[m.boss.bossTitleKey], `missing DE bossTitle ${m.id}`).toBeTruthy();
+        expect(STORY_TEXT_EN[m.boss.bossTitleKey], `missing EN bossTitle ${m.id}`).toBeTruthy();
+      }
+      for (const line of [...(m.story.preDialogue ?? []), ...(m.story.postDialogue ?? [])]) {
+        expect(STORY_SPEAKERS[line.speakerId], `unknown speaker ${line.speakerId} in ${m.id}`).toBeDefined();
+        expect(STORY_TEXT_DE[line.textKey], `missing DE dialogue ${line.textKey}`).toBeTruthy();
+        expect(STORY_TEXT_EN[line.textKey], `missing EN dialogue ${line.textKey}`).toBeTruthy();
+      }
+      for (const bark of m.story.inBattleBarks ?? []) {
+        expect(STORY_SPEAKERS[bark.speakerId], `unknown speaker ${bark.speakerId} in ${m.id}`).toBeDefined();
+        expect(STORY_TEXT_DE[bark.textKey], `missing DE bark ${bark.textKey}`).toBeTruthy();
+        expect(STORY_TEXT_EN[bark.textKey], `missing EN bark ${bark.textKey}`).toBeTruthy();
+      }
+    }
   });
 });

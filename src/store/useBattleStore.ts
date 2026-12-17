@@ -3,7 +3,12 @@ import { playSfx, type SfxKind } from '@/audio/sfx';
 import { chooseMove, DIFFICULTY_PROFILES, skipMatch } from '@/ai/monteCarlo';
 import type { AiWorkerRequest, AiWorkerResponse } from '@/ai/workerProtocol';
 import { getBgeById } from '@/data/bges';
-import { getCampaignMissionById } from '@/data/campaign';
+import {
+  getCampaignMissionById,
+  type BossEncounterConfig,
+  type CampaignMission,
+  type PuzzleMissionConfig,
+} from '@/data/campaign';
 import { CARD_CATALOG_BY_ID } from '@/data/cards';
 import { ACTIVE_PVP_SEASON, getArenaDefenderById } from '@/data/pvpSeason';
 import { ACTIVE_RELEASE_CONFIG } from '@/data/releaseConfig';
@@ -33,9 +38,11 @@ import type {
   BattleAction,
   BattleEvent,
   BattlegroundEffect,
+  BattleInitOptions,
   BattleMode,
   BattleReplayPayload,
   BattleState,
+  DeckCardRef,
   DeckDefinition,
   PlayerSide,
   SkillId,
@@ -46,7 +53,7 @@ import {
   subscribeToRoomChannel,
   type RoomChannelSubscription,
 } from '@/services/livePvpClient';
-import type { MatchRewardSummary } from './saveSchema';
+import type { MatchRewardSummary, TowerFloorOutcomeSummary } from './saveSchema';
 import { useArenaStore, type PvpOutcomeSummary } from './useArenaStore';
 import { usePlayerStore } from './usePlayerStore';
 
@@ -66,8 +73,20 @@ export interface MatchSetup {
   difficulty: AiDifficulty;
   mode: BattleMode;
   bgeId?: string | null;
-  matchType?: 'quick_battle' | 'campaign' | 'pvp' | 'tutorial_demo' | 'live_friend' | 'live_ranked';
+  matchType?:
+    | 'quick_battle'
+    | 'campaign'
+    | 'puzzle'
+    | 'tower'
+    | 'pvp'
+    | 'tutorial_demo'
+    | 'live_friend'
+    | 'live_ranked';
   missionId?: string | null;
+  towerFloor?: number | null;
+  puzzleConfig?: PuzzleMissionConfig | null;
+  bossConfig?: BossEncounterConfig | null;
+  startingPlayerCommanderHp?: number | null;
   pvpDefenderId?: string | null;
   isPvpRematch?: boolean;
 }
@@ -108,13 +127,21 @@ export interface StartLiveMatchParams {
 
 export interface ActiveMatchSnapshot {
   schemaVersion: 1;
-  matchType?: 'quick_battle' | 'campaign' | 'pvp' | 'tutorial_demo';
+  matchType?: 'quick_battle' | 'campaign' | 'puzzle' | 'tower' | 'pvp' | 'tutorial_demo';
   missionId?: string | null;
+  towerFloor?: number | null;
   pvpDefenderId?: string | null;
   isPvpRematch?: boolean;
   replay: BattleReplayPayload;
   difficulty: AiDifficulty;
   savedAt: string;
+}
+
+export interface ActiveBattleBark {
+  speakerId: string;
+  textKey: string;
+  mood?: string;
+  seq: number;
 }
 
 export interface PendingSkillIntro {
@@ -157,10 +184,15 @@ interface BattleStore {
   defIds: Record<string, string>;
   savedMatch: ActiveMatchSnapshot | null;
   lastReward: MatchRewardSummary | null;
+  lastTowerOutcome: TowerFloorOutcomeSummary | null;
   lastPvpOutcome: PvpOutcomeSummary | null;
   rewardClaimed: boolean;
   pendingSkillIntro: PendingSkillIntro | null;
   matchSkillIntroCount: number;
+  playerUnitsLost: number;
+  defeatedPlayerCards: DeckCardRef[];
+  activeBark: ActiveBattleBark | null;
+  triggeredBarkTriggers: string[];
   liveSession: LiveBattleSession | null;
   startMatch(setup: MatchSetup, playerDeck: DeckDefinition, enemyDeck: DeckDefinition): void;
   startLiveMatch(params: StartLiveMatchParams): void;
@@ -191,6 +223,8 @@ let playbackTimer: ReturnType<typeof setTimeout> | null = null;
 let liveBotThinkTimer: ReturnType<typeof setTimeout> | null = null;
 let liveChannel: RoomChannelSubscription | null = null;
 let liveEmoteSeq = 1;
+let barkSeq = 1;
+let barkTimer: ReturnType<typeof setTimeout> | null = null;
 let popupId = 1;
 const handlers = new Map<number, (res: AiWorkerResponse) => void>();
 
@@ -475,21 +509,113 @@ function sfxForEvent(e: BattleEvent): SfxKind | null {
   }
 }
 
+function buildInitOptionsFromSetup(setup: MatchSetup): BattleInitOptions | undefined {
+  const opts: BattleInitOptions = {};
+  let hasAny = false;
+  if (setup.startingPlayerCommanderHp !== undefined && setup.startingPlayerCommanderHp !== null) {
+    opts.startingPlayerCommanderHp = setup.startingPlayerCommanderHp;
+    hasAny = true;
+  }
+  if (setup.puzzleConfig) {
+    opts.startingEnemyCommanderHp = setup.puzzleConfig.startingEnemyCommanderHp;
+    if (setup.puzzleConfig.startingEnemyField) {
+      opts.startingEnemyField = setup.puzzleConfig.startingEnemyField;
+    }
+    if (setup.puzzleConfig.startingPlayerField) {
+      opts.startingPlayerField = setup.puzzleConfig.startingPlayerField;
+    }
+    opts.fixedPlayerDeckOrder = true;
+    opts.fixedEnemyDeckOrder = true;
+    hasAny = true;
+  } else if (setup.bossConfig) {
+    if (setup.bossConfig.bonusCommanderHp) {
+      opts.bonusEnemyCommanderHp = setup.bossConfig.bonusCommanderHp;
+      hasAny = true;
+    }
+    if (setup.bossConfig.startingEnemyField) {
+      opts.startingEnemyField = setup.bossConfig.startingEnemyField;
+      hasAny = true;
+    }
+  }
+  return hasAny ? opts : undefined;
+}
+
+function diffDefeatedPlayerCards(
+  originalDeckCards: readonly DeckCardRef[],
+  finalState: BattleState
+): DeckCardRef[] {
+  const remaining = new Map<string, number>();
+  const s = finalState.sides.player;
+  for (const c of [...s.deck, ...s.hand, ...s.assaults, ...s.structures]) {
+    if (c.type === 'commander') continue;
+    const def = CARD_CATALOG_BY_ID[c.definitionId];
+    if (def && def.type !== 'commander' && def.tokenOnly === true) continue;
+    const key = `${c.definitionId}:${c.fusionTier ?? 'single'}:${c.level}`;
+    remaining.set(key, (remaining.get(key) ?? 0) + 1);
+  }
+  const defeated: DeckCardRef[] = [];
+  for (const ref of originalDeckCards) {
+    const key = `${ref.definitionId}:${ref.fusionTier}:${ref.level}`;
+    const count = remaining.get(key) ?? 0;
+    if (count > 0) {
+      remaining.set(key, count - 1);
+    } else {
+      defeated.push(ref);
+    }
+  }
+  return defeated;
+}
+
 export const useBattleStore = create<BattleStore>((set, get) => {
+  const triggerMissionBark = (
+    trigger: 'battle_start' | 'low_hp' | 'boss_phase' | 'victory',
+    missionOverride?: CampaignMission
+  ): void => {
+    const { setup, triggeredBarkTriggers } = get();
+    if (triggeredBarkTriggers.includes(trigger)) return;
+    const mission =
+      missionOverride ??
+      (setup.missionId ? getCampaignMissionById(setup.missionId) : undefined);
+    const barks = mission?.story.inBattleBarks;
+    if (!barks || barks.length === 0) return;
+    const match = barks.find((b) => b.trigger === trigger);
+    if (!match) return;
+    if (barkTimer) clearTimeout(barkTimer);
+    const seq = barkSeq++;
+    set({
+      triggeredBarkTriggers: [...triggeredBarkTriggers, trigger],
+      activeBark: {
+        speakerId: match.speakerId,
+        textKey: match.textKey,
+        ...(match.mood ? { mood: match.mood } : {}),
+        seq,
+      },
+    });
+    barkTimer = setTimeout(() => {
+      barkTimer = null;
+      set((s) => (s.activeBark?.seq === seq ? { activeBark: null } : s));
+    }, 3800);
+  };
+
   const buildReplay = (overrideActions?: BattleAction[]): BattleReplayPayload => {
     const { seed, setup, playerDeck, enemyDeck, actions, state } = get();
     const isPvp = setup.matchType === 'pvp';
+    const isPuzzle = setup.matchType === 'puzzle' && Boolean(setup.puzzleConfig);
+    const isCampaignLike = setup.matchType === 'campaign' || isPuzzle || setup.matchType === 'tower';
     const bge = setup.bgeId ? getBgeById(setup.bgeId) : undefined;
     const bges = state?.config.bges ?? (isPvp ? ACTIVE_PVP_SEASON.bges : bge ? [bge] : []);
+    const initOptions = buildInitOptionsFromSetup(setup);
     return {
       schemaVersion: 1,
       seed,
       config: {
         ...DEFAULT_BATTLE_CONFIG,
         mode: isPvp ? ACTIVE_PVP_SEASON.mode : setup.mode,
-        stalemateRule: isPvp || setup.matchType === 'campaign' ? 'attacker_loss' : 'draw',
+        stalemateRule: isPvp || isCampaignLike ? 'attacker_loss' : 'draw',
+        maxTurns: isPuzzle && setup.puzzleConfig ? setup.puzzleConfig.maxTurnsToWin * 2 : DEFAULT_BATTLE_CONFIG.maxTurns,
         bges,
       },
+      ...(initOptions ? { initOptions } : {}),
       aiMode: isPvp ? 'deterministic_fixed_rollouts' : 'local_timed',
       fixedEnemyRollouts: isPvp ? PVP_FIXED_ENEMY_ROLLOUTS : null,
       playerDeck,
@@ -576,10 +702,42 @@ export const useBattleStore = create<BattleStore>((set, get) => {
       return arenaRes.reward;
     }
 
+    if (setup.matchType === 'tower') {
+      const defeated =
+        get().defeatedPlayerCards.length > 0
+          ? get().defeatedPlayerCards
+          : diffDefeatedPlayerCards(get().playerDeck.cards, finalState);
+      const towerSummary = usePlayerStore.getState().recordTowerFloorResult({
+        outcome,
+        remainingCommanderHp: finalState.sides.player.commander.currentHp,
+        defeatedPlayerCards: defeated,
+      });
+      const reward: MatchRewardSummary = {
+        gold: towerSummary.gold + towerSummary.milestoneGold,
+        sp: towerSummary.sp + towerSummary.milestoneSp,
+        isFirstClear: towerSummary.milestoneGold > 0,
+        cardDropId: null,
+        cardDropAutoSalvagedSp: null,
+        unlockedCommanderId: null,
+        commanderDuplicateSp: 0,
+      };
+      set({
+        rewardClaimed: true,
+        lastReward: reward,
+        lastTowerOutcome: towerSummary,
+        lastPvpOutcome: null,
+      });
+      return reward;
+    }
+
     const mission =
-      setup.matchType === 'campaign' && setup.missionId
+      (setup.matchType === 'campaign' || setup.matchType === 'puzzle') && setup.missionId
         ? getCampaignMissionById(setup.missionId)
         : undefined;
+
+    if (mission && outcome === 'win') {
+      triggerMissionBark('victory', mission);
+    }
 
     const reward = mission
       ? usePlayerStore.getState().recordCampaignResult({
@@ -587,6 +745,9 @@ export const useBattleStore = create<BattleStore>((set, get) => {
           outcome,
           endReason,
           playerPlayedTurns,
+          playerCommanderHp: finalState.sides.player.commander.currentHp,
+          playerCommanderMaxHp: finalState.sides.player.commander.maxHp,
+          playerUnitsLost: get().playerUnitsLost,
         })
       : usePlayerStore.getState().recordMatchResult({
           outcome,
@@ -596,7 +757,12 @@ export const useBattleStore = create<BattleStore>((set, get) => {
           zeroRewardReason: 'training_mode',
         });
 
-    set({ rewardClaimed: true, lastReward: reward, lastPvpOutcome: null });
+    set({
+      rewardClaimed: true,
+      lastReward: reward,
+      lastTowerOutcome: null,
+      lastPvpOutcome: null,
+    });
     return reward;
   };
 
@@ -614,6 +780,7 @@ export const useBattleStore = create<BattleStore>((set, get) => {
         schemaVersion: 1,
         matchType: setup.matchType ?? 'quick_battle',
         missionId: setup.missionId ?? null,
+        towerFloor: setup.towerFloor ?? null,
         pvpDefenderId: setup.pvpDefenderId ?? null,
         isPvpRematch: setup.isPvpRematch === true,
         replay: buildReplay(),
@@ -721,7 +888,8 @@ export const useBattleStore = create<BattleStore>((set, get) => {
   ): PendingSkillIntro | null => {
     const { setup, state, speed, matchSkillIntroCount, defIds } = get();
     const lookupState = snapshot ?? state;
-    if (setup.matchType !== 'campaign' || speed === 0 || !lookupState) return null;
+    if (setup.matchType !== 'campaign' && setup.matchType !== 'puzzle') return null;
+    if (speed === 0 || !lookupState) return null;
     if (matchSkillIntroCount >= MAX_IN_BATTLE_SKILL_INTROS) return null;
     const { tutorial } = usePlayerStore.getState().save;
     if (tutorial.skipped || areAllEnabledSkillsSeen(tutorial.seenSkillIds, ACTIVE_RELEASE_CONFIG)) {
@@ -795,6 +963,17 @@ export const useBattleStore = create<BattleStore>((set, get) => {
       }
     }
     set({ eventQueue: [], displayState: state, activatingCardId: null });
+    if (state) {
+      const enemyCmd = state.sides.enemy.commander;
+      if (enemyCmd.currentHp > 0 && enemyCmd.currentHp < enemyCmd.maxHp * 0.3) {
+        triggerMissionBark('low_hp');
+      } else if (
+        state.turnNumber >= 4 ||
+        (enemyCmd.currentHp > 0 && enemyCmd.currentHp < enemyCmd.maxHp * 0.65)
+      ) {
+        triggerMissionBark('boss_phase');
+      }
+    }
     nextActor();
   };
 
@@ -809,6 +988,26 @@ export const useBattleStore = create<BattleStore>((set, get) => {
     const result = playTurn(state, action, registry, CARD_CATALOG_BY_ID, {
       recordSnapshots: true,
     });
+    const newlyDestroyedPlayerCards: DeckCardRef[] = [];
+    for (const ev of result.events) {
+      if (ev.type === 'CARD_DESTROYED' && ev.side === 'player' && ev.zone !== 'commander') {
+        const allPrev = [
+          ...prevState.sides.player.assaults,
+          ...prevState.sides.player.structures,
+        ];
+        const card = allPrev.find((c) => c.instanceId === ev.instanceId);
+        if (card) {
+          const def = CARD_CATALOG_BY_ID[card.definitionId];
+          if (!def || def.type === 'commander' || def.tokenOnly !== true) {
+            newlyDestroyedPlayerCards.push({
+              definitionId: card.definitionId,
+              fusionTier: card.fusionTier ?? 'single',
+              level: card.level,
+            });
+          }
+        }
+      }
+    }
     const queue: PlaybackStep[] = result.events.map((event, idx) => ({
       event,
       snapshot: result.eventSnapshots?.[idx] ?? result.nextState,
@@ -820,6 +1019,11 @@ export const useBattleStore = create<BattleStore>((set, get) => {
       eventQueue: queue,
       activatingCardId: null,
       phase: 'playing_events',
+      playerUnitsLost: s.playerUnitsLost + newlyDestroyedPlayerCards.length,
+      defeatedPlayerCards:
+        newlyDestroyedPlayerCards.length > 0
+          ? [...s.defeatedPlayerCards, ...newlyDestroyedPlayerCards]
+          : s.defeatedPlayerCards,
       names: collectNames(result.nextState, s.names),
       defIds: collectDefIds(result.nextState, s.defIds),
     }));
@@ -830,6 +1034,18 @@ export const useBattleStore = create<BattleStore>((set, get) => {
   const requestAi = (side: PlayerSide): void => {
     const { state, setup, seed, auto } = get();
     if (!state) return;
+    if (setup.matchType === 'puzzle' && side === 'enemy' && setup.puzzleConfig?.fixedEnemyActions) {
+      const enemyHand = state.sides.enemy.hand;
+      const turnIdx = state.sides.enemy.playedTurns;
+      const rawIdx = setup.puzzleConfig.fixedEnemyActions[turnIdx] ?? 0;
+      const fixedAction: BattleAction =
+        enemyHand.length > 0
+          ? { type: 'PLAY_CARD', side: 'enemy', handIndex: Math.min(rawIdx, enemyHand.length - 1) }
+          : { type: 'PASS_EMPTY_HAND', side: 'enemy' };
+      set({ phase: 'ai_thinking' });
+      setTimeout(() => applyAction(fixedAction), 150);
+      return;
+    }
     const isDeterministicPvpEnemy = setup.matchType === 'pvp' && side === 'enemy';
     const difficulty: AiDifficulty =
       side === 'player' || isDeterministicPvpEnemy ? 'hard' : setup.difficulty;
@@ -896,20 +1112,29 @@ export const useBattleStore = create<BattleStore>((set, get) => {
     seed: number,
     replayActions: BattleAction[],
     explicitBges?: readonly BattlegroundEffect[],
-    liveSession: LiveBattleSession | null = null
+    liveSession: LiveBattleSession | null = null,
+    explicitInitOptions?: BattleInitOptions
   ): void => {
     clearTimers();
+    if (barkTimer) {
+      clearTimeout(barkTimer);
+      barkTimer = null;
+    }
     pendingAiRequestId = null;
     if (!liveSession) closeLiveChannel();
     const isPvp = setup.matchType === 'pvp' || setup.matchType === 'live_ranked';
+    const isPuzzle = setup.matchType === 'puzzle' && Boolean(setup.puzzleConfig);
+    const isCampaignLike = setup.matchType === 'campaign' || isPuzzle || setup.matchType === 'tower';
     const bge = setup.bgeId ? getBgeById(setup.bgeId) : undefined;
     const config = {
       ...DEFAULT_BATTLE_CONFIG,
       mode: isPvp ? ACTIVE_PVP_SEASON.mode : setup.mode,
-      stalemateRule: isPvp || setup.matchType === 'campaign' ? ('attacker_loss' as const) : ('draw' as const),
+      stalemateRule: isPvp || isCampaignLike ? ('attacker_loss' as const) : ('draw' as const),
+      maxTurns: isPuzzle && setup.puzzleConfig ? setup.puzzleConfig.maxTurnsToWin * 2 : DEFAULT_BATTLE_CONFIG.maxTurns,
       bges: explicitBges ?? (isPvp ? ACTIVE_PVP_SEASON.bges : bge ? [bge] : []),
     };
-    let { state } = initBattle(playerDeck, enemyDeck, seed, config, CARD_CATALOG_BY_ID);
+    const initOpts = explicitInitOptions ?? buildInitOptionsFromSetup(setup);
+    let { state } = initBattle(playerDeck, enemyDeck, seed, config, CARD_CATALOG_BY_ID, initOpts);
     for (const a of replayActions) {
       state = playTurn({ ...state, config: { ...state.config, recordEvents: false } }, a, registry, CARD_CATALOG_BY_ID).nextState;
       state = { ...state, config };
@@ -938,10 +1163,15 @@ export const useBattleStore = create<BattleStore>((set, get) => {
       auto: false,
       savedMatch: null,
       lastReward: null,
+      lastTowerOutcome: null,
       lastPvpOutcome: null,
       rewardClaimed: false,
       pendingSkillIntro: null,
       matchSkillIntroCount: 0,
+      playerUnitsLost: 0,
+      defeatedPlayerCards: [],
+      activeBark: null,
+      triggeredBarkTriggers: [],
       liveSession,
       phase: 'playing_events',
     });
@@ -952,6 +1182,9 @@ export const useBattleStore = create<BattleStore>((set, get) => {
       setup.matchType !== 'live_ranked'
     ) {
       persist();
+    }
+    if (replayActions.length === 0 && (setup.matchType === 'campaign' || setup.matchType === 'puzzle')) {
+      triggerMissionBark('battle_start');
     }
     nextActor();
   };
@@ -985,10 +1218,15 @@ export const useBattleStore = create<BattleStore>((set, get) => {
     defIds: {},
     savedMatch: loadSnapshot(),
     lastReward: null,
+    lastTowerOutcome: null,
     lastPvpOutcome: null,
     rewardClaimed: false,
     pendingSkillIntro: null,
     matchSkillIntroCount: 0,
+    playerUnitsLost: 0,
+    defeatedPlayerCards: [],
+    activeBark: null,
+    triggeredBarkTriggers: [],
     liveSession: null,
 
     startMatch(setup, playerDeck, enemyDeck) {
@@ -1280,6 +1518,11 @@ export const useBattleStore = create<BattleStore>((set, get) => {
       set({ phase: 'skipping', eventQueue: [], displayState: state, activatingCardId: null });
       const finish = (finalState: BattleState, taken: BattleAction[]): void => {
         const allActions = [...get().actions, ...taken];
+        const defeated = diffDefeatedPlayerCards(get().playerDeck.cards, finalState);
+        set({
+          defeatedPlayerCards: defeated,
+          playerUnitsLost: Math.max(get().playerUnitsLost, defeated.length),
+        });
         finalizeMatch(finalState, allActions);
         const loc = usePlayerStore.getState().save.settings.locale;
         set((s) => ({
@@ -1338,6 +1581,7 @@ export const useBattleStore = create<BattleStore>((set, get) => {
     resumeSaved() {
       const snap = get().savedMatch ?? loadSnapshot();
       if (!snap) return;
+      const mission = snap.missionId ? getCampaignMissionById(snap.missionId) : undefined;
       begin(
         {
           playerDeckId: snap.replay.playerDeck.id,
@@ -1347,6 +1591,9 @@ export const useBattleStore = create<BattleStore>((set, get) => {
           bgeId: snap.replay.config.bges[0]?.id ?? null,
           matchType: snap.matchType ?? 'quick_battle',
           missionId: snap.missionId ?? null,
+          towerFloor: snap.towerFloor ?? null,
+          puzzleConfig: mission?.puzzle ?? null,
+          bossConfig: mission?.boss ?? null,
           pvpDefenderId: snap.pvpDefenderId ?? null,
           isPvpRematch: snap.isPvpRematch === true,
         },
@@ -1354,7 +1601,9 @@ export const useBattleStore = create<BattleStore>((set, get) => {
         snap.replay.enemyDeck,
         snap.replay.seed,
         snap.replay.actions,
-        snap.replay.config.bges
+        snap.replay.config.bges,
+        null,
+        snap.replay.initOptions
       );
     },
     discardSaved() {
@@ -1366,16 +1615,23 @@ export const useBattleStore = create<BattleStore>((set, get) => {
           snap.replay.enemyDeck,
           snap.replay.seed,
           cfg,
-          CARD_CATALOG_BY_ID
+          CARD_CATALOG_BY_ID,
+          snap.replay.initOptions
         );
         for (const a of snap.replay.actions) {
           state = playTurn(state, a, registry, CARD_CATALOG_BY_ID).nextState;
         }
         const mission =
-          snap.matchType === 'campaign' && snap.missionId
+          (snap.matchType === 'campaign' || snap.matchType === 'puzzle') && snap.missionId
             ? getCampaignMissionById(snap.missionId)
             : undefined;
-        if (mission) {
+        if (snap.matchType === 'tower') {
+          usePlayerStore.getState().recordTowerFloorResult({
+            outcome: 'loss',
+            remainingCommanderHp: 0,
+            defeatedPlayerCards: [],
+          });
+        } else if (mission) {
           usePlayerStore.getState().recordCampaignResult({
             mission,
             outcome: 'loss',
@@ -1425,6 +1681,11 @@ export const useBattleStore = create<BattleStore>((set, get) => {
         auto: false,
         pendingSkillIntro: null,
         matchSkillIntroCount: 0,
+        playerUnitsLost: 0,
+        defeatedPlayerCards: [],
+        activeBark: null,
+        triggeredBarkTriggers: [],
+        lastTowerOutcome: null,
         liveSession: null,
       });
     },

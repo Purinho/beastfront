@@ -10,6 +10,7 @@ export interface ProgressionUnlocks {
   quickBattle: boolean;
   shop: boolean;
   pvpArena: boolean;
+  tower: boolean;
   fusion: boolean;
   quadFusion: boolean;
   deckAssistant: boolean;
@@ -24,8 +25,9 @@ export function getProgressionUnlocks(save: SaveDataV1): ProgressionUnlocks {
   const baseDone =
     step >= 4 || save.tutorial.skipped || completed.size > 0 || unlockAll;
   const regionOneMissionThree = completed.has('c1_m3');
-  const regionOneBoss = completed.has('c1_m4');
-  const regionTwoMissionOne = completed.has('c2_m1');
+  const regionOneMiniboss = completed.has('c1_m4');
+  const regionOneBoss = completed.has('c1_m8') || completed.has('c2_m1');
+  const regionTwoBoss = completed.has('c2_m8');
 
   return {
     hub: step >= 1 || baseDone,
@@ -35,10 +37,11 @@ export function getProgressionUnlocks(save: SaveDataV1): ProgressionUnlocks {
     quickBattle: step >= 3 || baseDone,
     fusion: regionOneMissionThree || unlockAll,
     deckAssistant: regionOneMissionThree || unlockAll,
-    salvageAndCraft: regionOneBoss || unlockAll,
-    quadFusion: regionOneBoss || unlockAll,
-    pvpArena: regionTwoMissionOne || unlockAll,
-    factionBoosters: regionTwoMissionOne || unlockAll,
+    salvageAndCraft: regionOneMiniboss || unlockAll,
+    quadFusion: regionOneMiniboss || unlockAll,
+    pvpArena: regionOneBoss || unlockAll,
+    factionBoosters: regionOneBoss || unlockAll,
+    tower: regionTwoBoss || unlockAll,
   };
 }
 
@@ -53,14 +56,21 @@ export function isCampaignChapterUnlocked(
   if (chapter.missions.every((m) => isMissionBlockedByConfig(m.id, config))) {
     return false;
   }
+  const completed = save.campaignProgress.completedMissionIds;
   if (chapterId === 'chapter_1') {
     return getProgressionUnlocks(save).campaign;
   }
   if (chapterId === 'chapter_2') {
-    return save.campaignProgress.completedMissionIds.includes('c1_m4');
+    return completed.includes('c1_m8');
   }
-  if (chapterId === 'chapter_3' || chapterId === 'chapter_4') {
-    return save.campaignProgress.completedMissionIds.includes('c2_m4');
+  if (chapterId === 'chapter_3') {
+    return completed.includes('c2_m8');
   }
-  return save.campaignProgress.completedMissionIds.includes('c4_m4');
+  if (chapterId === 'chapter_4') {
+    return completed.includes('c3_m8');
+  }
+  if (chapterId === 'chapter_5') {
+    return completed.includes('c4_m8');
+  }
+  return completed.includes('c5_m8');
 }

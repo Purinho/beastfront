@@ -1,0 +1,4 @@
+- in der Desktop Ansicht sind die Kästen im Shop zu groß (kaum Inhalt für die Fläche). Das Booster-Pack sollte sich auch öffnen, wenn ich auf das Pack klicken ,nicht nur über den Button unten. Beim aufreissen sollte sich das Pack öffnen, auch wenn ich daneben klicke (also in den Kasten klicke, in dem der Booster mittig zu sehen ist)
+- Im Kampf möchte ich lieber Animationen an den Ziel-Karten sehen (sowohl bei Skills als auch bei Angriff + Block), als ein generisches Symbol in der Mitte. Lass uns das gemeinsam designen.
+- in der Schmiede möchte ich in der unteren Leiste (außerhalb des aktuellen Decks) nur die Karten sehen, die nicht derzeit im Deck sind.
+- Übersetzungen sind teilweise merkwürdig verteilt statt zentral. Beispiel: die Namen der Karten stehen auf DE in data\cards.generated.ts, aber auf EN in i18n\content\cards.en.ts

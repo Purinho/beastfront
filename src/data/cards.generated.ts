@@ -4696,7 +4696,7 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
    "quad": [
     {
      "level": 1,
-     "attack": 5,
+     "attack": 6,
      "hp": 14,
      "skills": [
       {
@@ -4804,6 +4804,426 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
       },
       {
        "id": "Counter",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "id": "ib_14",
+  "name": "Erz-Maulwurf",
+  "type": "assault",
+  "faction": "ironburrow",
+  "rarity": "common",
+  "wave": 1,
+  "delay": 1,
+  "tiers": {
+   "single": [
+    {
+     "level": 1,
+     "attack": 3,
+     "hp": 6,
+     "skills": [
+      {
+       "id": "Strike",
+       "value": 1
+      },
+      {
+       "id": "Armor",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 3,
+     "hp": 7,
+     "skills": [
+      {
+       "id": "Strike",
+       "value": 1
+      },
+      {
+       "id": "Armor",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 4,
+     "hp": 7,
+     "skills": [
+      {
+       "id": "Strike",
+       "value": 1
+      },
+      {
+       "id": "Armor",
+       "value": 1
+      }
+     ]
+    }
+   ],
+   "dual": [
+    {
+     "level": 1,
+     "attack": 4,
+     "hp": 7,
+     "skills": [
+      {
+       "id": "Strike",
+       "value": 2
+      },
+      {
+       "id": "Armor",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 4,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Strike",
+       "value": 2
+      },
+      {
+       "id": "Armor",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 4,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Strike",
+       "value": 2
+      },
+      {
+       "id": "Armor",
+       "value": 1
+      }
+     ]
+    }
+   ],
+   "quad": [
+    {
+     "level": 1,
+     "attack": 5,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Strike",
+       "value": 2
+      },
+      {
+       "id": "Armor",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 5,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Strike",
+       "value": 2
+      },
+      {
+       "id": "Armor",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 5,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Strike",
+       "value": 2
+      },
+      {
+       "id": "Armor",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "id": "sw_14",
+  "name": "Grat-Mauersegler",
+  "type": "assault",
+  "faction": "stormwing",
+  "rarity": "common",
+  "wave": 1,
+  "delay": 0,
+  "tiers": {
+   "single": [
+    {
+     "level": 1,
+     "attack": 3,
+     "hp": 6,
+     "skills": [
+      {
+       "id": "Inspire",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 3,
+     "hp": 7,
+     "skills": [
+      {
+       "id": "Inspire",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 4,
+     "hp": 7,
+     "skills": [
+      {
+       "id": "Inspire",
+       "value": 1
+      }
+     ]
+    }
+   ],
+   "dual": [
+    {
+     "level": 1,
+     "attack": 4,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Inspire",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 4,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Inspire",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 5,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Inspire",
+       "value": 2
+      }
+     ]
+    }
+   ],
+   "quad": [
+    {
+     "level": 1,
+     "attack": 5,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Inspire",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 5,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Inspire",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 6,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Inspire",
+       "value": 3
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "id": "vf_14",
+  "name": "Moor-Kröte",
+  "type": "assault",
+  "faction": "venomfang",
+  "rarity": "common",
+  "wave": 1,
+  "delay": 1,
+  "tiers": {
+   "single": [
+    {
+     "level": 1,
+     "attack": 3,
+     "hp": 7,
+     "skills": [
+      {
+       "id": "Heal",
+       "value": 1
+      },
+      {
+       "id": "Poison",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 3,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Heal",
+       "value": 1
+      },
+      {
+       "id": "Poison",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 4,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Heal",
+       "value": 1
+      },
+      {
+       "id": "Poison",
+       "value": 1
+      }
+     ]
+    }
+   ],
+   "dual": [
+    {
+     "level": 1,
+     "attack": 4,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Heal",
+       "value": 2
+      },
+      {
+       "id": "Poison",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 4,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Heal",
+       "value": 2
+      },
+      {
+       "id": "Poison",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 4,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Heal",
+       "value": 2
+      },
+      {
+       "id": "Poison",
+       "value": 2
+      }
+     ]
+    }
+   ],
+   "quad": [
+    {
+     "level": 1,
+     "attack": 5,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Heal",
+       "value": 2
+      },
+      {
+       "id": "Poison",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 5,
+     "hp": 11,
+     "skills": [
+      {
+       "id": "Heal",
+       "value": 2
+      },
+      {
+       "id": "Poison",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 5,
+     "hp": 11,
+     "skills": [
+      {
+       "id": "Heal",
+       "value": 3
+      },
+      {
+       "id": "Poison",
        "value": 2
       }
      ]
@@ -10397,6 +10817,1223 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
   }
  },
  {
+  "id": "ib_15",
+  "name": "Granit-Widder",
+  "type": "assault",
+  "faction": "ironburrow",
+  "rarity": "rare",
+  "wave": 2,
+  "delay": 2,
+  "tiers": {
+   "single": [
+    {
+     "level": 1,
+     "attack": 4,
+     "hp": 7,
+     "skills": [
+      {
+       "id": "Fortify",
+       "value": 1
+      },
+      {
+       "id": "Counter",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 4,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Fortify",
+       "value": 1
+      },
+      {
+       "id": "Counter",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 5,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Fortify",
+       "value": 1
+      },
+      {
+       "id": "Counter",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 5,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Fortify",
+       "value": 1
+      },
+      {
+       "id": "Counter",
+       "value": 1
+      }
+     ]
+    }
+   ],
+   "dual": [
+    {
+     "level": 1,
+     "attack": 5,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Fortify",
+       "value": 1
+      },
+      {
+       "id": "Counter",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 5,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Fortify",
+       "value": 1
+      },
+      {
+       "id": "Counter",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 5,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Fortify",
+       "value": 2
+      },
+      {
+       "id": "Counter",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 6,
+     "hp": 11,
+     "skills": [
+      {
+       "id": "Fortify",
+       "value": 2
+      },
+      {
+       "id": "Counter",
+       "value": 1
+      }
+     ]
+    }
+   ],
+   "quad": [
+    {
+     "level": 1,
+     "attack": 6,
+     "hp": 11,
+     "skills": [
+      {
+       "id": "Fortify",
+       "value": 2
+      },
+      {
+       "id": "Counter",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 6,
+     "hp": 12,
+     "skills": [
+      {
+       "id": "Fortify",
+       "value": 2
+      },
+      {
+       "id": "Counter",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 6,
+     "hp": 12,
+     "skills": [
+      {
+       "id": "Fortify",
+       "value": 2
+      },
+      {
+       "id": "Counter",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 7,
+     "hp": 13,
+     "skills": [
+      {
+       "id": "Fortify",
+       "value": 2
+      },
+      {
+       "id": "Counter",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "id": "sw_15",
+  "name": "Wolken-Bussard",
+  "type": "assault",
+  "faction": "stormwing",
+  "rarity": "rare",
+  "wave": 2,
+  "delay": 1,
+  "tiers": {
+   "single": [
+    {
+     "level": 1,
+     "attack": 3,
+     "hp": 6,
+     "skills": [
+      {
+       "id": "Snare",
+       "cooldown": 2
+      },
+      {
+       "id": "Strike",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 3,
+     "hp": 7,
+     "skills": [
+      {
+       "id": "Snare",
+       "cooldown": 2
+      },
+      {
+       "id": "Strike",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 4,
+     "hp": 7,
+     "skills": [
+      {
+       "id": "Snare",
+       "cooldown": 2
+      },
+      {
+       "id": "Strike",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 4,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Snare",
+       "cooldown": 2
+      },
+      {
+       "id": "Strike",
+       "value": 1
+      }
+     ]
+    }
+   ],
+   "dual": [
+    {
+     "level": 1,
+     "attack": 4,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Snare",
+       "cooldown": 2
+      },
+      {
+       "id": "Strike",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 4,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Snare",
+       "cooldown": 2
+      },
+      {
+       "id": "Strike",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 5,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Snare",
+       "cooldown": 2
+      },
+      {
+       "id": "Strike",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 5,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Snare",
+       "cooldown": 2
+      },
+      {
+       "id": "Strike",
+       "value": 2
+      }
+     ]
+    }
+   ],
+   "quad": [
+    {
+     "level": 1,
+     "attack": 5,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Snare",
+       "cooldown": 2
+      },
+      {
+       "id": "Strike",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 6,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Snare",
+       "cooldown": 2
+      },
+      {
+       "id": "Strike",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 6,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Snare",
+       "cooldown": 2
+      },
+      {
+       "id": "Strike",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 6,
+     "hp": 11,
+     "skills": [
+      {
+       "id": "Snare",
+       "cooldown": 2
+      },
+      {
+       "id": "Strike",
+       "value": 3
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "id": "vf_15",
+  "name": "Moderkrokodil",
+  "type": "assault",
+  "faction": "venomfang",
+  "rarity": "rare",
+  "wave": 2,
+  "delay": 2,
+  "tiers": {
+   "single": [
+    {
+     "level": 1,
+     "attack": 4,
+     "hp": 7,
+     "skills": [
+      {
+       "id": "Acid",
+       "value": 1
+      },
+      {
+       "id": "Feast",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 4,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Acid",
+       "value": 1
+      },
+      {
+       "id": "Feast",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 5,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Acid",
+       "value": 1
+      },
+      {
+       "id": "Feast",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 5,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Acid",
+       "value": 1
+      },
+      {
+       "id": "Feast",
+       "value": 2
+      }
+     ]
+    }
+   ],
+   "dual": [
+    {
+     "level": 1,
+     "attack": 5,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Acid",
+       "value": 1
+      },
+      {
+       "id": "Feast",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 5,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Acid",
+       "value": 1
+      },
+      {
+       "id": "Feast",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 5,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Acid",
+       "value": 2
+      },
+      {
+       "id": "Feast",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 6,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Acid",
+       "value": 2
+      },
+      {
+       "id": "Feast",
+       "value": 3
+      }
+     ]
+    }
+   ],
+   "quad": [
+    {
+     "level": 1,
+     "attack": 6,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Acid",
+       "value": 2
+      },
+      {
+       "id": "Feast",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 6,
+     "hp": 11,
+     "skills": [
+      {
+       "id": "Acid",
+       "value": 2
+      },
+      {
+       "id": "Feast",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 6,
+     "hp": 11,
+     "skills": [
+      {
+       "id": "Acid",
+       "value": 3
+      },
+      {
+       "id": "Feast",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 7,
+     "hp": 12,
+     "skills": [
+      {
+       "id": "Acid",
+       "value": 3
+      },
+      {
+       "id": "Feast",
+       "value": 3
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "id": "hh_11",
+  "name": "Glüh-Falter",
+  "type": "assault",
+  "faction": "hollowhive",
+  "rarity": "common",
+  "wave": 2,
+  "delay": 1,
+  "tiers": {
+   "single": [
+    {
+     "level": 1,
+     "attack": 3,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Acid",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 4,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Acid",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 4,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Acid",
+       "value": 1
+      }
+     ]
+    }
+   ],
+   "dual": [
+    {
+     "level": 1,
+     "attack": 5,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Acid",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 5,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Acid",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 5,
+     "hp": 11,
+     "skills": [
+      {
+       "id": "Acid",
+       "value": 2
+      }
+     ]
+    }
+   ],
+   "quad": [
+    {
+     "level": 1,
+     "attack": 6,
+     "hp": 11,
+     "skills": [
+      {
+       "id": "Acid",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 6,
+     "hp": 12,
+     "skills": [
+      {
+       "id": "Acid",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 6,
+     "hp": 12,
+     "skills": [
+      {
+       "id": "Acid",
+       "value": 3
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "id": "hh_12",
+  "name": "Schatten-Hornisse",
+  "type": "assault",
+  "faction": "hollowhive",
+  "rarity": "rare",
+  "wave": 2,
+  "delay": 1,
+  "tiers": {
+   "single": [
+    {
+     "level": 1,
+     "attack": 3,
+     "hp": 7,
+     "skills": [
+      {
+       "id": "Weaken",
+       "value": 1
+      },
+      {
+       "id": "Evade",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 4,
+     "hp": 7,
+     "skills": [
+      {
+       "id": "Weaken",
+       "value": 1
+      },
+      {
+       "id": "Evade",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 4,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Weaken",
+       "value": 1
+      },
+      {
+       "id": "Evade",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 4,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Weaken",
+       "value": 2
+      },
+      {
+       "id": "Evade",
+       "value": 1
+      }
+     ]
+    }
+   ],
+   "dual": [
+    {
+     "level": 1,
+     "attack": 4,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Weaken",
+       "value": 2
+      },
+      {
+       "id": "Evade",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 5,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Weaken",
+       "value": 2
+      },
+      {
+       "id": "Evade",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 5,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Weaken",
+       "value": 2
+      },
+      {
+       "id": "Evade",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 6,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Weaken",
+       "value": 2
+      },
+      {
+       "id": "Evade",
+       "value": 1
+      }
+     ]
+    }
+   ],
+   "quad": [
+    {
+     "level": 1,
+     "attack": 6,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Weaken",
+       "value": 2
+      },
+      {
+       "id": "Evade",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 6,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Weaken",
+       "value": 2
+      },
+      {
+       "id": "Evade",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 6,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Weaken",
+       "value": 2
+      },
+      {
+       "id": "Evade",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 7,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Weaken",
+       "value": 2
+      },
+      {
+       "id": "Evade",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "id": "sc_11",
+  "name": "Bernstein-Eule",
+  "type": "assault",
+  "faction": "suncrest",
+  "rarity": "common",
+  "wave": 2,
+  "delay": 1,
+  "tiers": {
+   "single": [
+    {
+     "level": 1,
+     "attack": 3,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Defiance",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 4,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Defiance",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 4,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Defiance",
+       "value": 1
+      }
+     ]
+    }
+   ],
+   "dual": [
+    {
+     "level": 1,
+     "attack": 5,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Defiance",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 5,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Defiance",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 5,
+     "hp": 11,
+     "skills": [
+      {
+       "id": "Defiance",
+       "value": 2
+      }
+     ]
+    }
+   ],
+   "quad": [
+    {
+     "level": 1,
+     "attack": 6,
+     "hp": 11,
+     "skills": [
+      {
+       "id": "Defiance",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 6,
+     "hp": 12,
+     "skills": [
+      {
+       "id": "Defiance",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 7,
+     "hp": 12,
+     "skills": [
+      {
+       "id": "Defiance",
+       "value": 3
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "id": "sc_12",
+  "name": "Sonnenhorn-Hirsch",
+  "type": "assault",
+  "faction": "suncrest",
+  "rarity": "rare",
+  "wave": 2,
+  "delay": 2,
+  "tiers": {
+   "single": [
+    {
+     "level": 1,
+     "attack": 4,
+     "hp": 7,
+     "skills": [
+      {
+       "id": "Fortify",
+       "value": 1
+      },
+      {
+       "id": "Mend",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 4,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Fortify",
+       "value": 1
+      },
+      {
+       "id": "Mend",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 5,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Fortify",
+       "value": 1
+      },
+      {
+       "id": "Mend",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 5,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Fortify",
+       "value": 1
+      },
+      {
+       "id": "Mend",
+       "value": 1
+      }
+     ]
+    }
+   ],
+   "dual": [
+    {
+     "level": 1,
+     "attack": 5,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Fortify",
+       "value": 1
+      },
+      {
+       "id": "Mend",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 5,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Fortify",
+       "value": 1
+      },
+      {
+       "id": "Mend",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 5,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Fortify",
+       "value": 2
+      },
+      {
+       "id": "Mend",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 6,
+     "hp": 11,
+     "skills": [
+      {
+       "id": "Fortify",
+       "value": 2
+      },
+      {
+       "id": "Mend",
+       "value": 1
+      }
+     ]
+    }
+   ],
+   "quad": [
+    {
+     "level": 1,
+     "attack": 6,
+     "hp": 11,
+     "skills": [
+      {
+       "id": "Fortify",
+       "value": 2
+      },
+      {
+       "id": "Mend",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 6,
+     "hp": 12,
+     "skills": [
+      {
+       "id": "Fortify",
+       "value": 2
+      },
+      {
+       "id": "Mend",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 6,
+     "hp": 12,
+     "skills": [
+      {
+       "id": "Fortify",
+       "value": 2
+      },
+      {
+       "id": "Mend",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 7,
+     "hp": 13,
+     "skills": [
+      {
+       "id": "Fortify",
+       "value": 2
+      },
+      {
+       "id": "Mend",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
   "id": "pm_01",
   "name": "Äther-Kirin",
   "type": "assault",
@@ -15080,6 +16717,2089 @@ export const GENERATED_CARDS: readonly MainCardDefinition[] = [
       },
       {
        "id": "Barrier",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "id": "ib_16",
+  "name": "Schmiede-Koloss",
+  "type": "structure",
+  "faction": "ironburrow",
+  "rarity": "epic",
+  "wave": 3,
+  "delay": 2,
+  "tiers": {
+   "single": [
+    {
+     "level": 1,
+     "attack": 0,
+     "hp": 12,
+     "skills": [
+      {
+       "id": "Empower",
+       "targetSkillId": "Ward",
+       "value": 1
+      },
+      {
+       "id": "Barrier",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 0,
+     "hp": 13,
+     "skills": [
+      {
+       "id": "Empower",
+       "targetSkillId": "Ward",
+       "value": 1
+      },
+      {
+       "id": "Barrier",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 0,
+     "hp": 14,
+     "skills": [
+      {
+       "id": "Empower",
+       "targetSkillId": "Ward",
+       "value": 1
+      },
+      {
+       "id": "Barrier",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 0,
+     "hp": 15,
+     "skills": [
+      {
+       "id": "Empower",
+       "targetSkillId": "Ward",
+       "value": 1
+      },
+      {
+       "id": "Barrier",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "attack": 0,
+     "hp": 16,
+     "skills": [
+      {
+       "id": "Empower",
+       "targetSkillId": "Ward",
+       "value": 1
+      },
+      {
+       "id": "Barrier",
+       "value": 1
+      }
+     ]
+    }
+   ],
+   "dual": [
+    {
+     "level": 1,
+     "attack": 0,
+     "hp": 16,
+     "skills": [
+      {
+       "id": "Empower",
+       "targetSkillId": "Ward",
+       "value": 1
+      },
+      {
+       "id": "Barrier",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 0,
+     "hp": 17,
+     "skills": [
+      {
+       "id": "Empower",
+       "targetSkillId": "Ward",
+       "value": 1
+      },
+      {
+       "id": "Barrier",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 0,
+     "hp": 17,
+     "skills": [
+      {
+       "id": "Empower",
+       "targetSkillId": "Ward",
+       "value": 2
+      },
+      {
+       "id": "Barrier",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 0,
+     "hp": 18,
+     "skills": [
+      {
+       "id": "Empower",
+       "targetSkillId": "Ward",
+       "value": 2
+      },
+      {
+       "id": "Barrier",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "attack": 0,
+     "hp": 19,
+     "skills": [
+      {
+       "id": "Empower",
+       "targetSkillId": "Ward",
+       "value": 2
+      },
+      {
+       "id": "Barrier",
+       "value": 1
+      }
+     ]
+    }
+   ],
+   "quad": [
+    {
+     "level": 1,
+     "attack": 0,
+     "hp": 19,
+     "skills": [
+      {
+       "id": "Empower",
+       "targetSkillId": "Ward",
+       "value": 2
+      },
+      {
+       "id": "Barrier",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 0,
+     "hp": 19,
+     "skills": [
+      {
+       "id": "Empower",
+       "targetSkillId": "Ward",
+       "value": 2
+      },
+      {
+       "id": "Barrier",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 0,
+     "hp": 20,
+     "skills": [
+      {
+       "id": "Empower",
+       "targetSkillId": "Ward",
+       "value": 2
+      },
+      {
+       "id": "Barrier",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 0,
+     "hp": 21,
+     "skills": [
+      {
+       "id": "Empower",
+       "targetSkillId": "Ward",
+       "value": 2
+      },
+      {
+       "id": "Barrier",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "attack": 0,
+     "hp": 22,
+     "skills": [
+      {
+       "id": "Empower",
+       "targetSkillId": "Ward",
+       "value": 2
+      },
+      {
+       "id": "Barrier",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "id": "sw_16",
+  "name": "Äther-Harpyie",
+  "type": "assault",
+  "faction": "stormwing",
+  "rarity": "epic",
+  "wave": 3,
+  "delay": 1,
+  "tiers": {
+   "single": [
+    {
+     "level": 1,
+     "attack": 4,
+     "hp": 7,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 1
+      },
+      {
+       "id": "Pierce",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 4,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 1
+      },
+      {
+       "id": "Pierce",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 5,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 1
+      },
+      {
+       "id": "Pierce",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 5,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 1
+      },
+      {
+       "id": "Pierce",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "attack": 5,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 1
+      },
+      {
+       "id": "Pierce",
+       "value": 2
+      }
+     ]
+    }
+   ],
+   "dual": [
+    {
+     "level": 1,
+     "attack": 5,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 1
+      },
+      {
+       "id": "Pierce",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 5,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 1
+      },
+      {
+       "id": "Pierce",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 6,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 1
+      },
+      {
+       "id": "Pierce",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 6,
+     "hp": 11,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 1
+      },
+      {
+       "id": "Pierce",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "attack": 6,
+     "hp": 12,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 1
+      },
+      {
+       "id": "Pierce",
+       "value": 2
+      }
+     ]
+    }
+   ],
+   "quad": [
+    {
+     "level": 1,
+     "attack": 6,
+     "hp": 12,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 1
+      },
+      {
+       "id": "Pierce",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 6,
+     "hp": 12,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 1
+      },
+      {
+       "id": "Pierce",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 7,
+     "hp": 12,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 1
+      },
+      {
+       "id": "Pierce",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 7,
+     "hp": 12,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 2
+      },
+      {
+       "id": "Pierce",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "attack": 7,
+     "hp": 13,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 2
+      },
+      {
+       "id": "Pierce",
+       "value": 3
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "id": "vf_16",
+  "name": "Schatten-Schakal",
+  "type": "assault",
+  "faction": "venomfang",
+  "rarity": "epic",
+  "wave": 3,
+  "delay": 1,
+  "tiers": {
+   "single": [
+    {
+     "level": 1,
+     "attack": 4,
+     "hp": 7,
+     "skills": [
+      {
+       "id": "Curse",
+       "value": 1
+      },
+      {
+       "id": "Sap",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 4,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Curse",
+       "value": 1
+      },
+      {
+       "id": "Sap",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 5,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Curse",
+       "value": 1
+      },
+      {
+       "id": "Sap",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 5,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Curse",
+       "value": 1
+      },
+      {
+       "id": "Sap",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "attack": 5,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Curse",
+       "value": 1
+      },
+      {
+       "id": "Sap",
+       "value": 1
+      }
+     ]
+    }
+   ],
+   "dual": [
+    {
+     "level": 1,
+     "attack": 5,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Curse",
+       "value": 1
+      },
+      {
+       "id": "Sap",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 5,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Curse",
+       "value": 2
+      },
+      {
+       "id": "Sap",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 5,
+     "hp": 11,
+     "skills": [
+      {
+       "id": "Curse",
+       "value": 2
+      },
+      {
+       "id": "Sap",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 5,
+     "hp": 11,
+     "skills": [
+      {
+       "id": "Curse",
+       "value": 2
+      },
+      {
+       "id": "Sap",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "attack": 5,
+     "hp": 12,
+     "skills": [
+      {
+       "id": "Curse",
+       "value": 2
+      },
+      {
+       "id": "Sap",
+       "value": 2
+      }
+     ]
+    }
+   ],
+   "quad": [
+    {
+     "level": 1,
+     "attack": 5,
+     "hp": 12,
+     "skills": [
+      {
+       "id": "Curse",
+       "value": 2
+      },
+      {
+       "id": "Sap",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 6,
+     "hp": 12,
+     "skills": [
+      {
+       "id": "Curse",
+       "value": 2
+      },
+      {
+       "id": "Sap",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 6,
+     "hp": 13,
+     "skills": [
+      {
+       "id": "Curse",
+       "value": 2
+      },
+      {
+       "id": "Sap",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 6,
+     "hp": 14,
+     "skills": [
+      {
+       "id": "Curse",
+       "value": 2
+      },
+      {
+       "id": "Sap",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "attack": 6,
+     "hp": 14,
+     "skills": [
+      {
+       "id": "Curse",
+       "value": 3
+      },
+      {
+       "id": "Sap",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "id": "hh_13",
+  "name": "Kristall-Skorpion",
+  "type": "assault",
+  "faction": "hollowhive",
+  "rarity": "epic",
+  "wave": 3,
+  "delay": 2,
+  "tiers": {
+   "single": [
+    {
+     "level": 1,
+     "attack": 4,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Wither",
+       "value": 1
+      },
+      {
+       "id": "Reflect",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 4,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Wither",
+       "value": 1
+      },
+      {
+       "id": "Reflect",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 5,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Wither",
+       "value": 1
+      },
+      {
+       "id": "Reflect",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 5,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Wither",
+       "value": 1
+      },
+      {
+       "id": "Reflect",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "attack": 5,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Wither",
+       "value": 2
+      },
+      {
+       "id": "Reflect",
+       "value": 1
+      }
+     ]
+    }
+   ],
+   "dual": [
+    {
+     "level": 1,
+     "attack": 5,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Wither",
+       "value": 2
+      },
+      {
+       "id": "Reflect",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 5,
+     "hp": 11,
+     "skills": [
+      {
+       "id": "Wither",
+       "value": 2
+      },
+      {
+       "id": "Reflect",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 6,
+     "hp": 11,
+     "skills": [
+      {
+       "id": "Wither",
+       "value": 2
+      },
+      {
+       "id": "Reflect",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 6,
+     "hp": 12,
+     "skills": [
+      {
+       "id": "Wither",
+       "value": 2
+      },
+      {
+       "id": "Reflect",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "attack": 6,
+     "hp": 12,
+     "skills": [
+      {
+       "id": "Wither",
+       "value": 2
+      },
+      {
+       "id": "Reflect",
+       "value": 2
+      }
+     ]
+    }
+   ],
+   "quad": [
+    {
+     "level": 1,
+     "attack": 6,
+     "hp": 12,
+     "skills": [
+      {
+       "id": "Wither",
+       "value": 2
+      },
+      {
+       "id": "Reflect",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 6,
+     "hp": 13,
+     "skills": [
+      {
+       "id": "Wither",
+       "value": 2
+      },
+      {
+       "id": "Reflect",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 7,
+     "hp": 13,
+     "skills": [
+      {
+       "id": "Wither",
+       "value": 2
+      },
+      {
+       "id": "Reflect",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 7,
+     "hp": 14,
+     "skills": [
+      {
+       "id": "Wither",
+       "value": 2
+      },
+      {
+       "id": "Reflect",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "attack": 7,
+     "hp": 14,
+     "skills": [
+      {
+       "id": "Wither",
+       "value": 3
+      },
+      {
+       "id": "Reflect",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "id": "sc_13",
+  "name": "Kronen-Kranich",
+  "type": "assault",
+  "faction": "suncrest",
+  "rarity": "epic",
+  "wave": 3,
+  "delay": 1,
+  "tiers": {
+   "single": [
+    {
+     "level": 1,
+     "attack": 4,
+     "hp": 7,
+     "skills": [
+      {
+       "id": "Harmony",
+       "value": 1
+      },
+      {
+       "id": "Empower",
+       "targetSkillId": "Heal",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 4,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Harmony",
+       "value": 1
+      },
+      {
+       "id": "Empower",
+       "targetSkillId": "Heal",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 5,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Harmony",
+       "value": 1
+      },
+      {
+       "id": "Empower",
+       "targetSkillId": "Heal",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 5,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Harmony",
+       "value": 1
+      },
+      {
+       "id": "Empower",
+       "targetSkillId": "Heal",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "attack": 5,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Harmony",
+       "value": 1
+      },
+      {
+       "id": "Empower",
+       "targetSkillId": "Heal",
+       "value": 1
+      }
+     ]
+    }
+   ],
+   "dual": [
+    {
+     "level": 1,
+     "attack": 5,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Harmony",
+       "value": 1
+      },
+      {
+       "id": "Empower",
+       "targetSkillId": "Heal",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 5,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Harmony",
+       "value": 2
+      },
+      {
+       "id": "Empower",
+       "targetSkillId": "Heal",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 5,
+     "hp": 11,
+     "skills": [
+      {
+       "id": "Harmony",
+       "value": 2
+      },
+      {
+       "id": "Empower",
+       "targetSkillId": "Heal",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 5,
+     "hp": 11,
+     "skills": [
+      {
+       "id": "Harmony",
+       "value": 2
+      },
+      {
+       "id": "Empower",
+       "targetSkillId": "Heal",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "attack": 5,
+     "hp": 12,
+     "skills": [
+      {
+       "id": "Harmony",
+       "value": 2
+      },
+      {
+       "id": "Empower",
+       "targetSkillId": "Heal",
+       "value": 2
+      }
+     ]
+    }
+   ],
+   "quad": [
+    {
+     "level": 1,
+     "attack": 5,
+     "hp": 12,
+     "skills": [
+      {
+       "id": "Harmony",
+       "value": 2
+      },
+      {
+       "id": "Empower",
+       "targetSkillId": "Heal",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 6,
+     "hp": 12,
+     "skills": [
+      {
+       "id": "Harmony",
+       "value": 2
+      },
+      {
+       "id": "Empower",
+       "targetSkillId": "Heal",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 6,
+     "hp": 13,
+     "skills": [
+      {
+       "id": "Harmony",
+       "value": 2
+      },
+      {
+       "id": "Empower",
+       "targetSkillId": "Heal",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 6,
+     "hp": 14,
+     "skills": [
+      {
+       "id": "Harmony",
+       "value": 2
+      },
+      {
+       "id": "Empower",
+       "targetSkillId": "Heal",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "attack": 6,
+     "hp": 14,
+     "skills": [
+      {
+       "id": "Harmony",
+       "value": 3
+      },
+      {
+       "id": "Empower",
+       "targetSkillId": "Heal",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "id": "pm_07",
+  "name": "Sternen-Luchs",
+  "type": "assault",
+  "faction": "primordial",
+  "rarity": "rare",
+  "wave": 3,
+  "delay": 1,
+  "tiers": {
+   "single": [
+    {
+     "level": 1,
+     "attack": 3,
+     "hp": 7,
+     "skills": [
+      {
+       "id": "Silence",
+       "value": 1
+      },
+      {
+       "id": "Barrage",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 4,
+     "hp": 7,
+     "skills": [
+      {
+       "id": "Silence",
+       "value": 1
+      },
+      {
+       "id": "Barrage",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 4,
+     "hp": 8,
+     "skills": [
+      {
+       "id": "Silence",
+       "value": 1
+      },
+      {
+       "id": "Barrage",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 4,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Silence",
+       "value": 1
+      },
+      {
+       "id": "Barrage",
+       "value": 1
+      }
+     ]
+    }
+   ],
+   "dual": [
+    {
+     "level": 1,
+     "attack": 4,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Silence",
+       "value": 1
+      },
+      {
+       "id": "Barrage",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 5,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Silence",
+       "value": 1
+      },
+      {
+       "id": "Barrage",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 5,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Silence",
+       "value": 1
+      },
+      {
+       "id": "Barrage",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 5,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Silence",
+       "value": 1
+      },
+      {
+       "id": "Barrage",
+       "value": 2
+      }
+     ]
+    }
+   ],
+   "quad": [
+    {
+     "level": 1,
+     "attack": 5,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Silence",
+       "value": 1
+      },
+      {
+       "id": "Barrage",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 5,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Silence",
+       "value": 2
+      },
+      {
+       "id": "Barrage",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 6,
+     "hp": 11,
+     "skills": [
+      {
+       "id": "Silence",
+       "value": 2
+      },
+      {
+       "id": "Barrage",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 6,
+     "hp": 12,
+     "skills": [
+      {
+       "id": "Silence",
+       "value": 2
+      },
+      {
+       "id": "Barrage",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "id": "pm_08",
+  "name": "Astral-Schildkröte",
+  "type": "structure",
+  "faction": "primordial",
+  "rarity": "epic",
+  "wave": 3,
+  "delay": 1,
+  "tiers": {
+   "single": [
+    {
+     "level": 1,
+     "attack": 0,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Wall"
+      },
+      {
+       "id": "Absorb",
+       "value": 2
+      },
+      {
+       "id": "Barrier",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 0,
+     "hp": 11,
+     "skills": [
+      {
+       "id": "Wall"
+      },
+      {
+       "id": "Absorb",
+       "value": 2
+      },
+      {
+       "id": "Barrier",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 0,
+     "hp": 12,
+     "skills": [
+      {
+       "id": "Wall"
+      },
+      {
+       "id": "Absorb",
+       "value": 2
+      },
+      {
+       "id": "Barrier",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 0,
+     "hp": 13,
+     "skills": [
+      {
+       "id": "Wall"
+      },
+      {
+       "id": "Absorb",
+       "value": 2
+      },
+      {
+       "id": "Barrier",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "attack": 0,
+     "hp": 14,
+     "skills": [
+      {
+       "id": "Wall"
+      },
+      {
+       "id": "Absorb",
+       "value": 2
+      },
+      {
+       "id": "Barrier",
+       "value": 1
+      }
+     ]
+    }
+   ],
+   "dual": [
+    {
+     "level": 1,
+     "attack": 0,
+     "hp": 14,
+     "skills": [
+      {
+       "id": "Wall"
+      },
+      {
+       "id": "Absorb",
+       "value": 2
+      },
+      {
+       "id": "Barrier",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 0,
+     "hp": 15,
+     "skills": [
+      {
+       "id": "Wall"
+      },
+      {
+       "id": "Absorb",
+       "value": 2
+      },
+      {
+       "id": "Barrier",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 0,
+     "hp": 15,
+     "skills": [
+      {
+       "id": "Wall"
+      },
+      {
+       "id": "Absorb",
+       "value": 3
+      },
+      {
+       "id": "Barrier",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 0,
+     "hp": 16,
+     "skills": [
+      {
+       "id": "Wall"
+      },
+      {
+       "id": "Absorb",
+       "value": 3
+      },
+      {
+       "id": "Barrier",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "attack": 0,
+     "hp": 17,
+     "skills": [
+      {
+       "id": "Wall"
+      },
+      {
+       "id": "Absorb",
+       "value": 3
+      },
+      {
+       "id": "Barrier",
+       "value": 1
+      }
+     ]
+    }
+   ],
+   "quad": [
+    {
+     "level": 1,
+     "attack": 0,
+     "hp": 17,
+     "skills": [
+      {
+       "id": "Wall"
+      },
+      {
+       "id": "Absorb",
+       "value": 3
+      },
+      {
+       "id": "Barrier",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 0,
+     "hp": 17,
+     "skills": [
+      {
+       "id": "Wall"
+      },
+      {
+       "id": "Absorb",
+       "value": 3
+      },
+      {
+       "id": "Barrier",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 0,
+     "hp": 18,
+     "skills": [
+      {
+       "id": "Wall"
+      },
+      {
+       "id": "Absorb",
+       "value": 3
+      },
+      {
+       "id": "Barrier",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 0,
+     "hp": 19,
+     "skills": [
+      {
+       "id": "Wall"
+      },
+      {
+       "id": "Absorb",
+       "value": 3
+      },
+      {
+       "id": "Barrier",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "attack": 0,
+     "hp": 20,
+     "skills": [
+      {
+       "id": "Wall"
+      },
+      {
+       "id": "Absorb",
+       "value": 3
+      },
+      {
+       "id": "Barrier",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "id": "pm_09",
+  "name": "Krater-Drache",
+  "type": "assault",
+  "faction": "primordial",
+  "rarity": "legendary",
+  "wave": 3,
+  "delay": 2,
+  "tiers": {
+   "single": [
+    {
+     "level": 1,
+     "attack": 4,
+     "hp": 9,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 1
+      },
+      {
+       "id": "Vengeance",
+       "value": 1
+      },
+      {
+       "id": "Barrage",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 4,
+     "hp": 10,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 1
+      },
+      {
+       "id": "Vengeance",
+       "value": 1
+      },
+      {
+       "id": "Barrage",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 4,
+     "hp": 11,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 1
+      },
+      {
+       "id": "Vengeance",
+       "value": 1
+      },
+      {
+       "id": "Barrage",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 5,
+     "hp": 11,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 1
+      },
+      {
+       "id": "Vengeance",
+       "value": 1
+      },
+      {
+       "id": "Barrage",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "attack": 5,
+     "hp": 12,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 1
+      },
+      {
+       "id": "Vengeance",
+       "value": 1
+      },
+      {
+       "id": "Barrage",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 6,
+     "attack": 5,
+     "hp": 13,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 1
+      },
+      {
+       "id": "Vengeance",
+       "value": 1
+      },
+      {
+       "id": "Barrage",
+       "value": 1
+      }
+     ]
+    }
+   ],
+   "dual": [
+    {
+     "level": 1,
+     "attack": 5,
+     "hp": 13,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 1
+      },
+      {
+       "id": "Vengeance",
+       "value": 1
+      },
+      {
+       "id": "Barrage",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 5,
+     "hp": 14,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 1
+      },
+      {
+       "id": "Vengeance",
+       "value": 1
+      },
+      {
+       "id": "Barrage",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 5,
+     "hp": 14,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 1
+      },
+      {
+       "id": "Vengeance",
+       "value": 1
+      },
+      {
+       "id": "Barrage",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 6,
+     "hp": 14,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 1
+      },
+      {
+       "id": "Vengeance",
+       "value": 1
+      },
+      {
+       "id": "Barrage",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "attack": 6,
+     "hp": 15,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 1
+      },
+      {
+       "id": "Vengeance",
+       "value": 1
+      },
+      {
+       "id": "Barrage",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 6,
+     "attack": 6,
+     "hp": 16,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 1
+      },
+      {
+       "id": "Vengeance",
+       "value": 1
+      },
+      {
+       "id": "Barrage",
+       "value": 2
+      }
+     ]
+    }
+   ],
+   "quad": [
+    {
+     "level": 1,
+     "attack": 6,
+     "hp": 16,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 1
+      },
+      {
+       "id": "Vengeance",
+       "value": 1
+      },
+      {
+       "id": "Barrage",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "attack": 6,
+     "hp": 17,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 1
+      },
+      {
+       "id": "Vengeance",
+       "value": 1
+      },
+      {
+       "id": "Barrage",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "attack": 6,
+     "hp": 17,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 2
+      },
+      {
+       "id": "Vengeance",
+       "value": 1
+      },
+      {
+       "id": "Barrage",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "attack": 6,
+     "hp": 17,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 2
+      },
+      {
+       "id": "Vengeance",
+       "value": 2
+      },
+      {
+       "id": "Barrage",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "attack": 7,
+     "hp": 17,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 2
+      },
+      {
+       "id": "Vengeance",
+       "value": 2
+      },
+      {
+       "id": "Barrage",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "level": 6,
+     "attack": 7,
+     "hp": 18,
+     "skills": [
+      {
+       "id": "Unleash",
+       "value": 2
+      },
+      {
+       "id": "Vengeance",
+       "value": 2
+      },
+      {
+       "id": "Barrage",
        "value": 2
       }
      ]

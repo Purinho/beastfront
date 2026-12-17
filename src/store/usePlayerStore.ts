@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { CampaignMission } from '@/data/campaign';
+import { CAMPAIGN_CHAPTERS, type CampaignMission } from '@/data/campaign';
 import { CARD_CATALOG_BY_ID, MAIN_CARDS } from '@/data/cards';
 import {
   AUTO_SALVAGE_CAP,
@@ -32,18 +32,23 @@ import {
   applyCardSalvage,
   applyCardUpgrade,
   applyCommanderUpgrade,
+  applyRegionChestClaim,
   applySurplusSalvage,
+  applyTowerFloorResult,
   createInitialSaveData,
   getInventoryCount,
   importDeckCode,
   MAX_DECK_SLOTS,
   parseSaveData,
   SAVE_STORAGE_KEY,
+  startTowerRunOnSave,
   type MatchRewardSummary,
   type PityState,
   type PlayerProfileMeta,
+  type RegionChestClaimResult,
   type SaveDataV1,
   type SaveSettings,
+  type TowerFloorOutcomeSummary,
   type ZeroRewardReason,
 } from './saveSchema';
 
@@ -145,7 +150,25 @@ export interface PlayerStore {
     outcome: 'win' | 'loss' | 'draw';
     endReason: 'commander_defeated' | 'stalemate_limit' | 'surrender';
     playerPlayedTurns: number;
+    playerCommanderHp?: number;
+    playerCommanderMaxHp?: number;
+    playerUnitsLost?: number;
   }): MatchRewardSummary;
+  claimRegionChest(
+    chapterId: string,
+    starThreshold: 8 | 16 | 22
+  ): { ok: true; result: RegionChestClaimResult } | { ok: false; reason: string };
+  startTowerRun(
+    checkpointFloor: number,
+    deckId: string
+  ): { ok: true } | { ok: false; reason: string };
+  updateTowerDeck(cards: readonly DeckCardRef[]): void;
+  recordTowerFloorResult(params: {
+    outcome: 'win' | 'loss' | 'draw';
+    remainingCommanderHp: number;
+    defeatedPlayerCards: readonly DeckCardRef[];
+  }): TowerFloorOutcomeSummary;
+  abandonTowerRun(): void;
   updateSettings(patch: Partial<SaveSettings>): void;
   toggleFavoriteCard(definitionId: string): boolean;
   updateProfile(patch: Partial<PlayerProfileMeta>): void;
@@ -703,6 +726,74 @@ export const usePlayerStore = create<PlayerStore>((set, get) => {
       const res = applyCampaignMissionResult(get().save, params, CARD_CATALOG_BY_ID);
       commit(res.nextSave);
       return res.reward;
+    },
+
+    claimRegionChest(chapterId, starThreshold) {
+      const chapter = CAMPAIGN_CHAPTERS.find((c) => c.id === chapterId);
+      if (!chapter) return { ok: false, reason: 'Chapter not found' };
+      const res = applyRegionChestClaim(
+        get().save,
+        chapter,
+        starThreshold,
+        CARD_CATALOG_BY_ID,
+        ACTIVE_RELEASE_CONFIG,
+        registry
+      );
+      if (!res.ok) return res;
+      commit(res.nextSave);
+      return { ok: true, result: res.result };
+    },
+
+    startTowerRun(checkpointFloor, deckId) {
+      const res = startTowerRunOnSave(
+        get().save,
+        checkpointFloor,
+        deckId,
+        CARD_CATALOG_BY_ID,
+        ACTIVE_RELEASE_CONFIG
+      );
+      if (!res.ok) return res;
+      commit(res.nextSave);
+      return { ok: true };
+    },
+
+    updateTowerDeck(cards) {
+      const { save } = get();
+      if (!save.towerProgress.activeRun) return;
+      commit({
+        ...save,
+        towerProgress: {
+          ...save.towerProgress,
+          activeRun: {
+            ...save.towerProgress.activeRun,
+            activeDeckCards: [...cards],
+          },
+        },
+      });
+    },
+
+    recordTowerFloorResult(params) {
+      const res = applyTowerFloorResult(
+        get().save,
+        params,
+        CARD_CATALOG_BY_ID,
+        ACTIVE_RELEASE_CONFIG,
+        registry
+      );
+      commit(res.nextSave);
+      return res.summary;
+    },
+
+    abandonTowerRun() {
+      const { save } = get();
+      if (!save.towerProgress.activeRun) return;
+      commit({
+        ...save,
+        towerProgress: {
+          ...save.towerProgress,
+          activeRun: null,
+        },
+      });
     },
 
     updateSettings(patch) {

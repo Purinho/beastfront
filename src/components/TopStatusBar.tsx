@@ -23,6 +23,7 @@ const VIEW_TITLE_KEYS: Readonly<
   Record<Exclude<AppView, 'hub' | 'arena' | 'welcome'>, string>
 > = {
   campaign: 'nav.campaign',
+  tower: 'nav.tower',
   pvp_arena: 'nav.arena',
   quick_battle: 'nav.quickBattle',
   deckbuilder: 'nav.deckbuilder',

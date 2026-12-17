@@ -1,9 +1,12 @@
 import { z } from 'zod';
 import {
   getCampaignMissionById,
+  getChapterStarStats,
   getMissionActiveSkillIds,
+  type CampaignChapter,
   type CampaignMission,
 } from '@/data/campaign';
+import { MAIN_CARDS } from '@/data/cards';
 import {
   AUTO_SALVAGE_CAP,
   BASE_SALVAGE,
@@ -20,19 +23,32 @@ import {
   getUpgradeCost,
   MAX_LEVEL_BY_RARITY,
   ONBOARDING_RESOURCES,
+  rollBoosterPack,
 } from '@/data/economy';
 import {
   ONBOARDING_COMMANDERS,
   ONBOARDING_OWNED_CARDS,
   STARTER_DECK,
 } from '@/data/starterDecks';
+import {
+  autoFillTowerDeck,
+  exhaustDefeatedTowerCards,
+  generateTowerFloor,
+  getCommanderMaxHp,
+  getTotalAvailableTowerCards,
+  getUnlockedTowerCheckpoints,
+  type TowerProgress,
+  type TowerRunState,
+} from '@/data/tower';
 import { TUTORIAL_DEMO_SKILLS } from '@/data/tutorial';
+import { createSeed } from '@/engine/rng';
 import type {
   BattleMode,
   CardDefinition,
   DeckCardRef,
   DeckDefinition,
   FusionTier,
+  MainCardDefinition,
   OwnedCardEntry,
   ReleaseConfig,
   SkillId,
@@ -104,6 +120,10 @@ export interface SaveDataV1 {
   decks: DeckDefinition[];
   activeDeckId: string;
   campaignProgress: CampaignProgress;
+  missionStars: Record<string, 1 | 2 | 3>;
+  claimedRegionChests: string[];
+  unlockedCodexIds: string[];
+  towerProgress: TowerProgress;
   tutorial: TutorialProgress;
   stats: PlayerStats;
   settings: SaveSettings;
@@ -136,6 +156,21 @@ export const ownedCardEntrySchema = z.object({
   count: z.number().int().min(0),
 });
 
+export const towerRunStateSchema = z.object({
+  checkpointFloor: z.number().int().min(1),
+  currentFloor: z.number().int().min(1),
+  commanderId: z.string().min(1),
+  remainingCommanderHp: z.number().int().min(1),
+  exhaustedCardInstanceIds: z.array(z.string()),
+  activeDeckCards: z.array(deckCardRefSchema),
+});
+
+export const towerProgressSchema = z.object({
+  highestFloor: z.number().int().min(0),
+  claimedMilestones: z.array(z.number().int().min(1)),
+  activeRun: towerRunStateSchema.nullable(),
+});
+
 export const saveDataV1Schema = z.object({
   schemaVersion: z.literal(1),
   starterPackClaimed: z.boolean(),
@@ -155,6 +190,15 @@ export const saveDataV1Schema = z.object({
     dailyRepeatsDate: z.string().optional().default(''),
     dailyRepeatsCount: z.number().int().min(0).optional().default(0),
   }),
+  missionStars: z
+    .record(z.string(), z.union([z.literal(1), z.literal(2), z.literal(3)]))
+    .optional()
+    .default({}),
+  claimedRegionChests: z.array(z.string()).optional().default([]),
+  unlockedCodexIds: z.array(z.string()).optional().default([]),
+  towerProgress: towerProgressSchema
+    .optional()
+    .default({ highestFloor: 0, claimedMilestones: [], activeRun: null }),
   stats: z.object({
     matchesPlayed: z.number().int().min(0),
     matchesWon: z.number().int().min(0),
@@ -252,6 +296,33 @@ export function parseSaveData(
     data.tutorial.started = true;
   }
 
+  if (!Object.prototype.hasOwnProperty.call(rawData, 'missionStars')) {
+    const completedSet = new Set(data.campaignProgress.completedMissionIds);
+    for (let ch = 1; ch <= 5; ch++) {
+      if (completedSet.has(`c${ch + 1}_m1`) && !completedSet.has(`c${ch}_m8`)) {
+        for (let m = 1; m <= 8; m++) completedSet.add(`c${ch}_m${m}`);
+      }
+    }
+    if (completedSet.has('c6_m4') && !completedSet.has('c6_m8')) {
+      for (let m = 1; m <= 8; m++) completedSet.add(`c6_m${m}`);
+    }
+    data.campaignProgress.completedMissionIds = [...completedSet];
+    const migratedStars: Record<string, 1 | 2 | 3> = {};
+    for (const id of data.campaignProgress.completedMissionIds) {
+      migratedStars[id] = 1;
+    }
+    data.missionStars = migratedStars;
+  }
+
+  if (!Object.prototype.hasOwnProperty.call(rawData, 'unlockedCodexIds')) {
+    const codexSet = new Set<string>(data.unlockedCodexIds);
+    for (const id of data.campaignProgress.completedMissionIds) {
+      const m = getCampaignMissionById(id);
+      for (const cid of m?.story.codexUnlockIds ?? []) codexSet.add(cid);
+    }
+    data.unlockedCodexIds = [...codexSet];
+  }
+
   if (!rawTutorial || !Object.prototype.hasOwnProperty.call(rawTutorial, 'seenSkillIds')) {
     const inferred = new Set<SkillId>();
     if (
@@ -294,6 +365,14 @@ export function createInitialSaveData(nowIso = new Date().toISOString()): SaveDa
       claimedChapterRewards: [],
       dailyRepeatsDate: '',
       dailyRepeatsCount: 0,
+    },
+    missionStars: {},
+    claimedRegionChests: [],
+    unlockedCodexIds: [],
+    towerProgress: {
+      highestFloor: 0,
+      claimedMilestones: [],
+      activeRun: null,
     },
     tutorial: {
       completedStep: 0,
@@ -964,13 +1043,44 @@ export interface MatchRewardSummary {
   cardDropAutoSalvagedSp: number | null;
   unlockedCommanderId: string | null;
   commanderDuplicateSp: number;
+  starsEarned?: 1 | 2 | 3;
+  newlyUnlockedCodexIds?: string[];
   zeroRewardReason?: ZeroRewardReason | undefined;
 }
 
+export function evaluateMissionStars(
+  mission: CampaignMission,
+  params: {
+    playerPlayedTurns: number;
+    playerCommanderHp?: number;
+    playerCommanderMaxHp?: number;
+    playerUnitsLost?: number;
+  }
+): 1 | 2 | 3 {
+  const hp = params.playerCommanderHp ?? 1;
+  const maxHp = params.playerCommanderMaxHp ?? 1;
+  const lost = params.playerUnitsLost ?? 0;
+
+  const star2Met =
+    mission.nodeKind === 'puzzle' && mission.puzzle
+      ? params.playerPlayedTurns <= mission.puzzle.maxTurnsToWin
+      : hp >= Math.ceil(maxHp * 0.5);
+
+  if (!star2Met) return 1;
+
+  const star3Met =
+    mission.star3Challenge.type === 'no_losses'
+      ? lost === 0
+      : params.playerPlayedTurns <= (mission.star3Challenge.maxTurns ?? 8);
+
+  return star3Met ? 3 : 2;
+}
+
 /**
- * Rechnet ein Kampagnen-Match gemäß docs/11 §7 ab:
+ * Rechnet ein Kampagnen-Match gemäß docs/11 §7 & docs/14 §4 ab:
  * Erstabschluss-Rewards + Karten-Drops + Commander-Freischaltung (bzw. 150 SP Duplikat-Ersatz);
  * Wiederholungen gewähren max. CAMPAIGN_DAILY_REPEAT_LIMIT (3) reguläre Belohnungen pro Tag.
+ * Bei Sieg werden zusätzlich 1–3 Sterne (`missionStars`) und Kodex-Einträge (`unlockedCodexIds`) aktualisiert.
  */
 export function applyCampaignMissionResult(
   save: SaveDataV1,
@@ -979,12 +1089,48 @@ export function applyCampaignMissionResult(
     outcome: 'win' | 'loss' | 'draw';
     endReason: 'commander_defeated' | 'stalemate_limit' | 'surrender';
     playerPlayedTurns: number;
+    playerCommanderHp?: number;
+    playerCommanderMaxHp?: number;
+    playerUnitsLost?: number;
   },
   catalogById: Readonly<Record<string, CardDefinition>>,
   todayDate = new Date().toISOString().slice(0, 10)
 ): { nextSave: SaveDataV1; reward: MatchRewardSummary } {
   const { mission, outcome, endReason, playerPlayedTurns } = params;
   const alreadyCompleted = save.campaignProgress.completedMissionIds.includes(mission.id);
+
+  const starsEarned =
+    outcome === 'win'
+      ? evaluateMissionStars(mission, {
+          playerPlayedTurns,
+          ...(params.playerCommanderHp !== undefined
+            ? { playerCommanderHp: params.playerCommanderHp }
+            : {}),
+          ...(params.playerCommanderMaxHp !== undefined
+            ? { playerCommanderMaxHp: params.playerCommanderMaxHp }
+            : {}),
+          ...(params.playerUnitsLost !== undefined
+            ? { playerUnitsLost: params.playerUnitsLost }
+            : {}),
+        })
+      : undefined;
+
+  const prevStars = save.missionStars[mission.id] ?? 0;
+  const nextMissionStars: Record<string, 1 | 2 | 3> =
+    starsEarned && starsEarned > prevStars
+      ? { ...save.missionStars, [mission.id]: starsEarned }
+      : save.missionStars;
+
+  const newlyUnlockedCodexIds =
+    outcome === 'win'
+      ? (mission.story.codexUnlockIds ?? []).filter(
+          (id) => !save.unlockedCodexIds.includes(id)
+        )
+      : [];
+  const nextCodexIds =
+    newlyUnlockedCodexIds.length > 0
+      ? [...save.unlockedCodexIds, ...newlyUnlockedCodexIds]
+      : save.unlockedCodexIds;
 
   if (outcome !== 'win' || alreadyCompleted) {
     const base = getMatchReward({ outcome, endReason, playerPlayedTurns });
@@ -1013,12 +1159,16 @@ export function applyCampaignMissionResult(
           cardDropAutoSalvagedSp: null,
           unlockedCommanderId: null,
           commanderDuplicateSp: 0,
+          ...(starsEarned ? { starsEarned } : {}),
+          ...(newlyUnlockedCodexIds.length > 0 ? { newlyUnlockedCodexIds } : {}),
           ...(zeroRewardReason ? { zeroRewardReason } : {}),
         },
         nextSave: {
           ...save,
           gold: save.gold + gold,
           sp: save.sp + sp,
+          missionStars: nextMissionStars,
+          unlockedCodexIds: nextCodexIds,
           campaignProgress: {
             ...save.campaignProgress,
             dailyRepeatsDate: todayDate,
@@ -1103,6 +1253,8 @@ export function applyCampaignMissionResult(
       cardDropAutoSalvagedSp,
       unlockedCommanderId,
       commanderDuplicateSp,
+      ...(starsEarned ? { starsEarned } : {}),
+      ...(newlyUnlockedCodexIds.length > 0 ? { newlyUnlockedCodexIds } : {}),
     },
     nextSave: {
       ...save,
@@ -1110,6 +1262,8 @@ export function applyCampaignMissionResult(
       sp: save.sp + totalSp,
       commanders: nextCommanders,
       inventory: nextInventory,
+      missionStars: nextMissionStars,
+      unlockedCodexIds: nextCodexIds,
       campaignProgress: {
         ...save.campaignProgress,
         completedMissionIds: [...save.campaignProgress.completedMissionIds, mission.id],
@@ -1119,6 +1273,400 @@ export function applyCampaignMissionResult(
         matchesWon: save.stats.matchesWon + 1,
       },
       updatedAt: new Date().toISOString(),
+    },
+  };
+}
+
+export interface RegionChestClaimResult {
+  gold: number;
+  sp: number;
+  boosterCards: MainCardDefinition[];
+  guaranteedCard: MainCardDefinition | null;
+  autoSalvagedSp: number;
+  unlockedAvatarId: string | null;
+}
+
+export function applyRegionChestClaim(
+  save: SaveDataV1,
+  chapter: CampaignChapter,
+  starThreshold: 8 | 16 | 22,
+  catalogById: Readonly<Record<string, CardDefinition>>,
+  config: ReleaseConfig,
+  registry: SkillRegistry,
+  seed = Date.now()
+): { ok: true; nextSave: SaveDataV1; result: RegionChestClaimResult } | { ok: false; reason: string } {
+  const chest = chapter.chests.find((c) => c.starThreshold === starThreshold);
+  if (!chest) return { ok: false, reason: 'Chest not found' };
+  if (save.claimedRegionChests.includes(chest.id)) {
+    return { ok: false, reason: 'Chest already claimed' };
+  }
+  const stars = getChapterStarStats(chapter, save.missionStars).earned;
+  if (stars < chest.starThreshold) {
+    return { ok: false, reason: 'Not enough stars' };
+  }
+
+  let nextInventory = save.inventory;
+  let nextPity = save.pity;
+  let autoSalvagedSp = 0;
+  const boosterCards: MainCardDefinition[] = [];
+
+  const poolBase = MAIN_CARDS.filter((c) =>
+    isCardUnlocked(c, catalogById, config, registry)
+  );
+  const factionPool = poolBase.filter((c) => c.faction === chapter.faction);
+  const pool =
+    chest.boosterType === 'faction' && factionPool.length > 0 ? factionPool : poolBase;
+
+  const rng = { rngState: createSeed(seed) };
+  for (let i = 0; i < chest.boosterCount; i++) {
+    const rolled = rollBoosterPack({ pool, pity: nextPity, rng });
+    nextPity = rolled.nextPity;
+    for (const card of rolled.cards) {
+      boosterCards.push(card);
+      const cap = AUTO_SALVAGE_CAP[card.rarity];
+      if (getTotalBaseCopiesOwned(card.id, nextInventory) >= cap) {
+        autoSalvagedSp += BASE_SALVAGE[card.rarity];
+      } else {
+        nextInventory = addCardToInventory(nextInventory, card.id, 'single', 1, 1);
+      }
+    }
+  }
+
+  let guaranteedCard: MainCardDefinition | null = null;
+  const gDef = catalogById[chest.guaranteedCardId];
+  if (gDef && gDef.type !== 'commander' && isCardUnlocked(gDef, catalogById, config, registry)) {
+    guaranteedCard = gDef;
+    const cap = AUTO_SALVAGE_CAP[gDef.rarity];
+    if (getTotalBaseCopiesOwned(gDef.id, nextInventory) >= cap) {
+      autoSalvagedSp += BASE_SALVAGE[gDef.rarity];
+    } else {
+      nextInventory = addCardToInventory(nextInventory, gDef.id, 'single', 1, 1);
+    }
+  }
+
+  let unlockedAvatarId: string | null = null;
+  let unlockedAvatarIds = save.profile.unlockedAvatarIds;
+  if (chest.unlockAvatarId && !unlockedAvatarIds.includes(chest.unlockAvatarId)) {
+    unlockedAvatarId = chest.unlockAvatarId;
+    unlockedAvatarIds = [...unlockedAvatarIds, chest.unlockAvatarId];
+  }
+
+  return {
+    ok: true,
+    result: {
+      gold: chest.gold,
+      sp: chest.sp,
+      boosterCards,
+      guaranteedCard,
+      autoSalvagedSp,
+      unlockedAvatarId,
+    },
+    nextSave: {
+      ...save,
+      gold: save.gold + chest.gold,
+      sp: save.sp + chest.sp + autoSalvagedSp,
+      pity: nextPity,
+      inventory: nextInventory,
+      claimedRegionChests: [...save.claimedRegionChests, chest.id],
+      profile: { ...save.profile, unlockedAvatarIds },
+      updatedAt: new Date().toISOString(),
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Phase 11: Prüfungsturm / Trial Tower (5-Floor Stage Attrition)
+// ---------------------------------------------------------------------------
+
+export function startTowerRunOnSave(
+  save: SaveDataV1,
+  checkpointFloor: number,
+  deckId: string,
+  catalogById: Readonly<Record<string, CardDefinition>>,
+  config: ReleaseConfig
+): { ok: true; nextSave: SaveDataV1; run: TowerRunState } | { ok: false; reason: string } {
+  const validCheckpoints = getUnlockedTowerCheckpoints(save.towerProgress.highestFloor);
+  if (!validCheckpoints.includes(checkpointFloor)) {
+    return { ok: false, reason: 'Checkpoint locked' };
+  }
+  const deck = save.decks.find((d) => d.id === deckId) ?? save.decks[0]!;
+  const cmdLv = save.commanders[deck.commanderId]?.level ?? deck.commanderLevel;
+  const maxHp = getCommanderMaxHp(deck.commanderId, cmdLv, catalogById);
+  const activeDeckCards = autoFillTowerDeck(deck.cards, save.inventory, [], catalogById, config);
+  if (activeDeckCards.length < 10) {
+    return { ok: false, reason: 'Need at least 10 unlocked cards in collection' };
+  }
+  const run: TowerRunState = {
+    checkpointFloor,
+    currentFloor: checkpointFloor,
+    commanderId: deck.commanderId,
+    remainingCommanderHp: maxHp,
+    exhaustedCardInstanceIds: [],
+    activeDeckCards,
+  };
+  return {
+    ok: true,
+    run,
+    nextSave: {
+      ...save,
+      towerProgress: {
+        ...save.towerProgress,
+        activeRun: run,
+      },
+      updatedAt: new Date().toISOString(),
+    },
+  };
+}
+
+export interface TowerFloorOutcomeSummary {
+  floor: number;
+  outcome: 'win' | 'loss' | 'draw';
+  gold: number;
+  sp: number;
+  milestoneGold: number;
+  milestoneSp: number;
+  milestoneBoosterCards: MainCardDefinition[];
+  checkpointReached: boolean;
+  runEnded: boolean;
+  runEndReason?: 'defeat' | 'insufficient_cards';
+  exhaustedCountAdded: number;
+}
+
+export function applyTowerFloorResult(
+  save: SaveDataV1,
+  params: {
+    outcome: 'win' | 'loss' | 'draw';
+    remainingCommanderHp: number;
+    defeatedPlayerCards: readonly DeckCardRef[];
+    seed?: number;
+  },
+  catalogById: Readonly<Record<string, CardDefinition>>,
+  config: ReleaseConfig,
+  registry: SkillRegistry
+): { nextSave: SaveDataV1; summary: TowerFloorOutcomeSummary } {
+  const run = save.towerProgress.activeRun;
+  if (!run) {
+    return {
+      nextSave: save,
+      summary: {
+        floor: 1,
+        outcome: params.outcome,
+        gold: 0,
+        sp: 0,
+        milestoneGold: 0,
+        milestoneSp: 0,
+        milestoneBoosterCards: [],
+        checkpointReached: false,
+        runEnded: true,
+        runEndReason: 'defeat',
+        exhaustedCountAdded: 0,
+      },
+    };
+  }
+
+  const floorCfg = generateTowerFloor(run.currentFloor, config);
+
+  if (params.outcome !== 'win') {
+    return {
+      nextSave: {
+        ...save,
+        towerProgress: {
+          ...save.towerProgress,
+          activeRun: null,
+        },
+        stats: {
+          matchesPlayed: save.stats.matchesPlayed + 1,
+          matchesWon: save.stats.matchesWon,
+        },
+        updatedAt: new Date().toISOString(),
+      },
+      summary: {
+        floor: run.currentFloor,
+        outcome: params.outcome,
+        gold: 0,
+        sp: 0,
+        milestoneGold: 0,
+        milestoneSp: 0,
+        milestoneBoosterCards: [],
+        checkpointReached: false,
+        runEnded: true,
+        runEndReason: 'defeat',
+        exhaustedCountAdded: 0,
+      },
+    };
+  }
+
+  const gold = floorCfg.floorReward.gold;
+  let sp = floorCfg.floorReward.sp;
+  let milestoneGold = 0;
+  let milestoneSp = 0;
+  const milestoneBoosterCards: MainCardDefinition[] = [];
+  let nextInventory = save.inventory;
+  let nextPity = save.pity;
+  let claimedMilestones = save.towerProgress.claimedMilestones;
+
+  if (
+    floorCfg.isBoss &&
+    floorCfg.milestoneReward &&
+    !claimedMilestones.includes(run.currentFloor)
+  ) {
+    claimedMilestones = [...claimedMilestones, run.currentFloor];
+    milestoneGold = floorCfg.milestoneReward.gold;
+    milestoneSp = floorCfg.milestoneReward.sp;
+
+    const poolBase = MAIN_CARDS.filter((c) => isCardUnlocked(c, catalogById, config, registry));
+    const factionPool = floorCfg.milestoneReward.faction
+      ? poolBase.filter((c) => c.faction === floorCfg.milestoneReward!.faction)
+      : [];
+    const pool = factionPool.length > 0 ? factionPool : poolBase;
+    const rng = { rngState: createSeed(params.seed ?? Date.now()) };
+    const rolled = rollBoosterPack({ pool, pity: nextPity, rng });
+    nextPity = rolled.nextPity;
+    for (const card of rolled.cards) {
+      milestoneBoosterCards.push(card);
+      const cap = AUTO_SALVAGE_CAP[card.rarity];
+      if (getTotalBaseCopiesOwned(card.id, nextInventory) >= cap) {
+        sp += BASE_SALVAGE[card.rarity];
+      } else {
+        nextInventory = addCardToInventory(nextInventory, card.id, 'single', 1, 1);
+      }
+    }
+  }
+
+  const nextHighest = Math.max(save.towerProgress.highestFloor, run.currentFloor);
+  const cmdLv = save.commanders[run.commanderId]?.level ?? 1;
+  const cmdMaxHp = getCommanderMaxHp(run.commanderId, cmdLv, catalogById);
+
+  if (floorCfg.isBoss) {
+    // Stage cleared: full recovery of Commander HP & all exhausted cards!
+    const nextRun: TowerRunState = {
+      checkpointFloor: run.currentFloor + 1,
+      currentFloor: run.currentFloor + 1,
+      commanderId: run.commanderId,
+      remainingCommanderHp: cmdMaxHp,
+      exhaustedCardInstanceIds: [],
+      activeDeckCards: autoFillTowerDeck(run.activeDeckCards, nextInventory, [], catalogById, config),
+    };
+    return {
+      nextSave: {
+        ...save,
+        gold: save.gold + gold + milestoneGold,
+        sp: save.sp + sp + milestoneSp,
+        inventory: nextInventory,
+        pity: nextPity,
+        towerProgress: {
+          highestFloor: nextHighest,
+          claimedMilestones,
+          activeRun: nextRun,
+        },
+        stats: {
+          matchesPlayed: save.stats.matchesPlayed + 1,
+          matchesWon: save.stats.matchesWon + 1,
+        },
+        updatedAt: new Date().toISOString(),
+      },
+      summary: {
+        floor: run.currentFloor,
+        outcome: 'win',
+        gold,
+        sp,
+        milestoneGold,
+        milestoneSp,
+        milestoneBoosterCards,
+        checkpointReached: true,
+        runEnded: false,
+        exhaustedCountAdded: 0,
+      },
+    };
+  }
+
+  const nextExhausted = exhaustDefeatedTowerCards(
+    nextInventory,
+    run.exhaustedCardInstanceIds,
+    params.defeatedPlayerCards
+  );
+  const addedCount = nextExhausted.length - run.exhaustedCardInstanceIds.length;
+  const availableCount = getTotalAvailableTowerCards(nextInventory, nextExhausted, catalogById, config);
+
+  if (availableCount < 10) {
+    return {
+      nextSave: {
+        ...save,
+        gold: save.gold + gold,
+        sp: save.sp + sp,
+        inventory: nextInventory,
+        pity: nextPity,
+        towerProgress: {
+          highestFloor: nextHighest,
+          claimedMilestones,
+          activeRun: null,
+        },
+        stats: {
+          matchesPlayed: save.stats.matchesPlayed + 1,
+          matchesWon: save.stats.matchesWon + 1,
+        },
+        updatedAt: new Date().toISOString(),
+      },
+      summary: {
+        floor: run.currentFloor,
+        outcome: 'win',
+        gold,
+        sp,
+        milestoneGold: 0,
+        milestoneSp: 0,
+        milestoneBoosterCards: [],
+        checkpointReached: false,
+        runEnded: true,
+        runEndReason: 'insufficient_cards',
+        exhaustedCountAdded: addedCount,
+      },
+    };
+  }
+
+  const refilledDeck = autoFillTowerDeck(
+    run.activeDeckCards,
+    nextInventory,
+    nextExhausted,
+    catalogById,
+    config
+  );
+  const nextRun: TowerRunState = {
+    ...run,
+    currentFloor: run.currentFloor + 1,
+    remainingCommanderHp: Math.max(1, Math.min(cmdMaxHp, Math.floor(params.remainingCommanderHp))),
+    exhaustedCardInstanceIds: nextExhausted,
+    activeDeckCards: refilledDeck,
+  };
+
+  return {
+    nextSave: {
+      ...save,
+      gold: save.gold + gold,
+      sp: save.sp + sp,
+      inventory: nextInventory,
+      pity: nextPity,
+      towerProgress: {
+        highestFloor: nextHighest,
+        claimedMilestones,
+        activeRun: nextRun,
+      },
+      stats: {
+        matchesPlayed: save.stats.matchesPlayed + 1,
+        matchesWon: save.stats.matchesWon + 1,
+      },
+      updatedAt: new Date().toISOString(),
+    },
+    summary: {
+      floor: run.currentFloor,
+      outcome: 'win',
+      gold,
+      sp,
+      milestoneGold: 0,
+      milestoneSp: 0,
+      milestoneBoosterCards: [],
+      checkpointReached: false,
+      runEnded: false,
+      exhaustedCountAdded: addedCount,
     },
   };
 }

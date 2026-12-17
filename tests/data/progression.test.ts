@@ -49,71 +49,68 @@ describe('progressive unlocks', () => {
     expect(skipped.fusion).toBe(false);
     expect(skipped.salvageAndCraft).toBe(false);
     expect(skipped.pvpArena).toBe(false);
+    expect(skipped.tower).toBe(false);
   });
 
-  it('derives campaign unlocks from completed mission ids and respects release config gating', () => {
+  it('derives campaign unlocks from completed mission ids (c1_m3, c1_m4, c1_m8, c2_m8) and respects release config', () => {
     const save = createInitialSaveData();
-    const regionOne = {
+    const r1m3 = {
       ...save,
       campaignProgress: { ...save.campaignProgress, completedMissionIds: ['c1_m3'] },
     };
-    expect(getProgressionUnlocks(regionOne).fusion).toBe(true);
-    expect(getProgressionUnlocks(regionOne).deckAssistant).toBe(true);
-    expect(getProgressionUnlocks(regionOne).salvageAndCraft).toBe(false);
-    expect(isCampaignChapterUnlocked('chapter_2', regionOne)).toBe(false);
+    expect(getProgressionUnlocks(r1m3).fusion).toBe(true);
+    expect(getProgressionUnlocks(r1m3).deckAssistant).toBe(true);
+    expect(getProgressionUnlocks(r1m3).salvageAndCraft).toBe(false);
+    expect(isCampaignChapterUnlocked('chapter_2', r1m3)).toBe(false);
 
-    const regionOneBoss = {
+    const r1Miniboss = {
       ...save,
       campaignProgress: { ...save.campaignProgress, completedMissionIds: ['c1_m4'] },
     };
-    expect(getProgressionUnlocks(regionOneBoss).salvageAndCraft).toBe(true);
-    expect(getProgressionUnlocks(regionOneBoss).quadFusion).toBe(true);
-    expect(isCampaignChapterUnlocked('chapter_2', regionOneBoss)).toBe(true);
-    expect(getProgressionUnlocks(regionOneBoss).pvpArena).toBe(false);
+    expect(getProgressionUnlocks(r1Miniboss).salvageAndCraft).toBe(true);
+    expect(getProgressionUnlocks(r1Miniboss).quadFusion).toBe(true);
+    expect(getProgressionUnlocks(r1Miniboss).pvpArena).toBe(false);
 
-    const regionTwo = {
-      ...regionOne,
+    const r1Boss = {
+      ...save,
+      campaignProgress: { ...save.campaignProgress, completedMissionIds: ['c1_m8'] },
+    };
+    expect(getProgressionUnlocks(r1Boss).pvpArena).toBe(true);
+    expect(getProgressionUnlocks(r1Boss).factionBoosters).toBe(true);
+    expect(isCampaignChapterUnlocked('chapter_2', r1Boss)).toBe(true);
+    expect(getProgressionUnlocks(r1Boss).tower).toBe(false);
+
+    const r2Boss = {
+      ...r1Boss,
       campaignProgress: {
-        ...regionOne.campaignProgress,
-        completedMissionIds: ['c1_m4', 'c2_m1'],
+        ...r1Boss.campaignProgress,
+        completedMissionIds: ['c1_m8', 'c2_m8'],
       },
     };
-    expect(getProgressionUnlocks(regionTwo).pvpArena).toBe(true);
-    expect(getProgressionUnlocks(regionTwo).factionBoosters).toBe(true);
+    expect(getProgressionUnlocks(r2Boss).tower).toBe(true);
+    expect(isCampaignChapterUnlocked('chapter_3', r2Boss)).toBe(true);
 
-    const regionTwoBoss = {
-      ...regionTwo,
+    const r3Boss = {
+      ...r2Boss,
       campaignProgress: {
-        ...regionTwo.campaignProgress,
-        completedMissionIds: ['c1_m4', 'c2_m4'],
+        ...r2Boss.campaignProgress,
+        completedMissionIds: ['c1_m8', 'c2_m8', 'c3_m8'],
       },
     };
-    expect(isCampaignChapterUnlocked('chapter_3', regionTwoBoss)).toBe(true);
-    expect(isCampaignChapterUnlocked('chapter_4', regionTwoBoss, WAVE3_RELEASE_CONFIG)).toBe(true);
-    expect(isCampaignChapterUnlocked('chapter_4', regionTwoBoss, WAVE1_RELEASE_CONFIG)).toBe(false);
-    expect(isCampaignChapterUnlocked('chapter_5', regionTwoBoss, WAVE3_RELEASE_CONFIG)).toBe(false);
-    expect(
-      isCampaignChapterUnlocked(
-        'chapter_5',
-        {
-          ...regionTwoBoss,
-          campaignProgress: {
-            ...regionTwoBoss.campaignProgress,
-            completedMissionIds: ['c1_m4', 'c2_m4', 'c4_m4'],
-          },
-        },
-        WAVE3_RELEASE_CONFIG
-      )
-    ).toBe(true);
+    expect(isCampaignChapterUnlocked('chapter_4', r3Boss, WAVE3_RELEASE_CONFIG)).toBe(true);
+    expect(isCampaignChapterUnlocked('chapter_4', r3Boss, WAVE1_RELEASE_CONFIG)).toBe(false);
+    expect(isCampaignChapterUnlocked('chapter_5', r3Boss, WAVE3_RELEASE_CONFIG)).toBe(false);
   });
 
-  it('keeps existing saves compatible and infers seen skills from completed missions', () => {
+  it('keeps existing saves compatible and infers seen skills, stars, and codex entries', () => {
     const save = createInitialSaveData();
     const legacy = {
       ...save,
       campaignProgress: { ...save.campaignProgress, completedMissionIds: ['c1_m1', 'c1_m2'] },
     };
     delete (legacy as Partial<typeof legacy>).tutorial;
+    delete (legacy as Partial<typeof legacy>).missionStars;
+    delete (legacy as Partial<typeof legacy>).unlockedCodexIds;
 
     const parsed = parseSaveData(JSON.stringify(legacy));
     expect(parsed.ok).toBe(true);
@@ -122,6 +119,8 @@ describe('progressive unlocks', () => {
     expect(parsed.data.tutorial.seenSkillIds).toEqual(
       expect.arrayContaining(['Armor', 'Wall', 'Ward', 'Heal', 'Strike', 'Raze'])
     );
+    expect(parsed.data.missionStars.c1_m1).toBe(1);
+    expect(parsed.data.unlockedCodexIds).toContain('codex_r1_mines');
     expect(getProgressionUnlocks(parsed.data).hub).toBe(true);
   });
 

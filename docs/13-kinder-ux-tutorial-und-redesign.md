@@ -93,7 +93,7 @@ Jede Fraktion/Region besitzt eine eigene **illustrierte SVG-Biom-Arena** als Spi
 
 ### 3.1 Begleiter-System
 - **Haupt-Mentor (Prolog & Hub)**: **Professor Uhu** (eine freundliche, etwas schusselige Gelehrten-Eule mit Messingbrille) begleitet die Kinder durch den Story-Prolog, erklärt neue Lager-Orte beim ersten Öffnen und gibt Tipps im Hub.
-- **Fraktions-Begleiter (Weltkarte)**: Jede der 6 Kampagnen-Regionen hat einen eigenen charmanten Tier-Begleiter (z. B. Meister Barto der Dachs in *Eisenbau*, Kiki der Flinkfuchs in *Sturmschwinge*, Zischel die grüne Viper-Späherin im *Giftzahn-Klan* usw.), der in 2–3 kurzen Sprechblasen durch die Region führt.
+- **Fraktions-Begleiter (Weltkarte)**: Jede der 6 Kampagnen-Regionen hat einen eigenen charmanten Tier-Begleiter (z. B. Meister Barto der Dachs in *Eisenbau*, Kira der Flinkfuchs in *Sturmschwinge*, Vex die grüne Viper-Späherin im *Giftzahn-Klan* usw.), der in 2–3 kurzen Sprechblasen durch die Region führt.
 
 ### 3.2 Die ersten 60 Sekunden (First-Launch-Flow)
 Kein trockener Info-Dialog und kein ausgelagertes Mock-Popup außerhalb des Spiels:

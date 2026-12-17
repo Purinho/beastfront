@@ -426,10 +426,21 @@ export interface OwnedCardEntry {
   count: number;
 }
 
+export interface BattleInitOptions {
+  startingPlayerCommanderHp?: number;
+  startingEnemyCommanderHp?: number;
+  bonusEnemyCommanderHp?: number;
+  startingPlayerField?: readonly DeckCardRef[];
+  startingEnemyField?: readonly DeckCardRef[];
+  fixedPlayerDeckOrder?: boolean;
+  fixedEnemyDeckOrder?: boolean;
+}
+
 export interface BattleReplayPayload {
   schemaVersion: 1;
   seed: number;
   config: BattleConfig;
+  initOptions?: BattleInitOptions;
   aiMode: 'local_timed' | 'deterministic_fixed_rollouts';
   fixedEnemyRollouts: number | null;
   playerDeck: DeckDefinition;

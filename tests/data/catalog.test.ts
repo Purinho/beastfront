@@ -21,11 +21,11 @@ const registryW1 = stubRegistry(WAVE1_SKILLS);
 const registryAll = stubRegistry(WAVE3_RELEASE_CONFIG.enabledSkills);
 
 describe('catalog', () => {
-  it('has 9 commanders, 65 cards, 2 tokens, unique ids', () => {
+  it('has 9 commanders, 83 cards, 2 tokens, unique ids', () => {
     expect(COMMANDERS).toHaveLength(9);
-    expect(MAIN_CARDS).toHaveLength(65);
+    expect(MAIN_CARDS).toHaveLength(83);
     expect(TOKENS).toHaveLength(2);
-    expect(new Set(ALL_CARDS.map((c) => c.id)).size).toBe(76);
+    expect(new Set(ALL_CARDS.map((c) => c.id)).size).toBe(94);
   });
 
   it('commanders have 10 levels', () => {
@@ -63,12 +63,12 @@ describe('catalog', () => {
     }
   });
 
-  it('wave 1 unlocks exactly 3 commanders and 24 cards', () => {
+  it('wave 1 unlocks exactly 3 commanders and 27 cards', () => {
     const unlocked = ALL_CARDS.filter((c) =>
       isCardUnlocked(c, CARD_CATALOG_BY_ID, WAVE1_RELEASE_CONFIG, registryW1)
     );
     expect(unlocked.filter((c) => c.type === 'commander')).toHaveLength(3);
-    expect(unlocked.filter((c) => c.type !== 'commander')).toHaveLength(24);
+    expect(unlocked.filter((c) => c.type !== 'commander')).toHaveLength(27);
   });
 
   it('real registry covers all 38 skills and unlocks Wave 1/2/3 card counts accurately', () => {
@@ -76,10 +76,10 @@ describe('catalog', () => {
     expect(real.size).toBe(38);
     const w2 = ALL_CARDS.filter((c) => isCardUnlocked(c, CARD_CATALOG_BY_ID, WAVE2_RELEASE_CONFIG, real));
     expect(w2.filter((c) => c.type === 'commander')).toHaveLength(8);
-    expect(w2.filter((c) => c.type !== 'commander')).toHaveLength(49);
+    expect(w2.filter((c) => c.type !== 'commander')).toHaveLength(59);
     const w3 = ALL_CARDS.filter((c) => isCardUnlocked(c, CARD_CATALOG_BY_ID, WAVE3_RELEASE_CONFIG, real));
     expect(w3.filter((c) => c.type === 'commander')).toHaveLength(9);
-    expect(w3.filter((c) => c.type !== 'commander')).toHaveLength(65);
+    expect(w3.filter((c) => c.type !== 'commander')).toHaveLength(83);
   });
 
   it('tokens are locked without allowToken', () => {

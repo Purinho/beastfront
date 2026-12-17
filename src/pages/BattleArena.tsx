@@ -6,9 +6,15 @@ import { BiomeArenaBackdrop } from '@/components/BiomeArenaBackdrop';
 import { CardDetailModal } from '@/components/CardDetailModal';
 import { CombatLogDrawer } from '@/components/CombatLogDrawer';
 import { RotateOverlay } from '@/components/RotateOverlay';
+import { StoryDialogueModal } from '@/components/StoryDialogueModal';
 import { SkillIntroModal, TutorialBanner } from '@/components/TutorialOverlay';
 import { CURATED_BGES } from '@/data/bges';
-import { getNextCampaignMission } from '@/data/campaign';
+import {
+  getCampaignMissionById,
+  getNextCampaignMission,
+  type CampaignMission,
+} from '@/data/campaign';
+import { STORY_SPEAKERS } from '@/data/campaignStory';
 import { CARD_CATALOG_BY_ID } from '@/data/cards';
 import { ACTIVE_RELEASE_CONFIG } from '@/data/releaseConfig';
 import { AI_REFERENCE_DECKS } from '@/data/starterDecks';
@@ -295,7 +301,7 @@ export function QuickBattleSetup({ onNavigate }: NavProps) {
 }
 
 export function BattleArena({ onNavigate }: NavProps) {
-  const { t, cardName, bgeText } = useI18n();
+  const { t, cardName, bgeText, storyText, speakerName, codexText, missionText } = useI18n();
   const store = useBattleStore();
   const compact = useCompactLandscape();
   const showLogDefault = usePlayerStore((s) => s.save.settings.showCombatLog);
@@ -312,7 +318,9 @@ export function BattleArena({ onNavigate }: NavProps) {
     speed,
     auto,
     lastReward,
+    lastTowerOutcome,
     lastPvpOutcome,
+    activeBark,
     liveSession,
   } = store;
   const state = displayState ?? store.state;
@@ -327,6 +335,36 @@ export function BattleArena({ onNavigate }: NavProps) {
   const [dragStartX, setDragStartX] = useState<number | null>(null);
   const [confirmSurrender, setConfirmSurrender] = useState(false);
   const [turnBannerVisible, setTurnBannerVisible] = useState(false);
+  const [postDialogueMissionId, setPostDialogueMissionId] = useState<string | null>(null);
+  const [pendingNextMission, setPendingNextMission] = useState<CampaignMission | null>(null);
+
+  const activeMission =
+    (store.setup.matchType === 'campaign' || store.setup.matchType === 'puzzle') &&
+    store.setup.missionId
+      ? getCampaignMissionById(store.setup.missionId)
+      : undefined;
+  const isPuzzleMatch = store.setup.matchType === 'puzzle' && Boolean(store.setup.puzzleConfig);
+  const isTowerMatch = store.setup.matchType === 'tower';
+
+  const launchCampaignMission = (m: CampaignMission): void => {
+    const isPuz = m.nodeKind === 'puzzle' && Boolean(m.puzzle);
+    const pDeck = isPuz && m.puzzle ? m.puzzle.playerDeck : store.playerDeck;
+    store.startMatch(
+      {
+        playerDeckId: pDeck.id,
+        enemyDeckId: m.enemyDeck.id,
+        difficulty: m.difficulty,
+        mode: m.mode,
+        bgeId: m.bgeId ?? null,
+        matchType: isPuz ? 'puzzle' : 'campaign',
+        missionId: m.id,
+        puzzleConfig: m.puzzle ?? null,
+        bossConfig: m.boss ?? null,
+      },
+      pDeck,
+      m.enemyDeck
+    );
+  };
 
   const canAct = phase === 'awaiting_player_input';
   const isLiveMatch = liveSession !== null;
@@ -516,6 +554,15 @@ export function BattleArena({ onNavigate }: NavProps) {
       {!compact && (
         <header className="relative z-10 flex h-[44px] shrink-0 items-center justify-between gap-2 border-b border-[#7C5832]/80 bg-[#231812]/90 px-4 text-xs backdrop-blur-sm">
           <span className="truncate font-semibold text-[#F5EBD6]">
+            {isPuzzleMatch && store.setup.puzzleConfig ? (
+              <span className="mr-2 rounded border border-[#38BDF8]/70 bg-[#0C4A6E]/60 px-2 py-0.5 text-[11px] font-extrabold text-[#BAE6FD]">
+                🧩 {t('campaign.puzzleMovesLabel', { current: me.playedTurns, max: store.setup.puzzleConfig.maxTurnsToWin })}
+              </span>
+            ) : isTowerMatch && store.setup.towerFloor ? (
+              <span className="mr-2 rounded border border-[#A855F7]/70 bg-[#3B0764]/60 px-2 py-0.5 text-[11px] font-extrabold text-[#E9D5FF]">
+                🗼 {t('tower.floorLabel', { floor: store.setup.towerFloor })}
+              </span>
+            ) : null}
             {t('battle.turnHeader')}{' '}
             <strong className="text-[#FDE68A]">{state.turnNumber}/{state.config.maxTurns}</strong> ·{' '}
             <strong className={state.activeSide === 'player' ? 'text-[#4ADE80]' : 'text-[#FCA5A5]'}>
@@ -723,6 +770,23 @@ export function BattleArena({ onNavigate }: NavProps) {
         >
           <div className="relative flex min-h-0 flex-1 items-center justify-center">
             {field(foe.commander, 'commander')}
+            <AnimatePresence>
+              {activeBark && (
+                <motion.div
+                  key={activeBark.seq}
+                  initial={{ opacity: 0, x: -8, scale: 0.94 }}
+                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  exit={{ opacity: 0, x: -6 }}
+                  className="pointer-events-none absolute left-full top-1 z-30 ml-2 w-48 rounded-xl border-2 border-[#F59E0B]/85 bg-[#231812]/95 px-2.5 py-1.5 text-[11px] shadow-2xl sm:w-60"
+                >
+                  <p className="font-extrabold text-[#FBBF24]">
+                    {STORY_SPEAKERS[activeBark.speakerId]?.fallbackEmoji ?? '💬'}{' '}
+                    {speakerName(activeBark.speakerId)}
+                  </p>
+                  <p className="leading-snug text-[#F5F5F4]">{storyText(activeBark.textKey)}</p>
+                </motion.div>
+              )}
+            </AnimatePresence>
             <AnimatePresence>
               {liveSession?.activeEnemyEmote && !liveSession.emotesMuted && (
                 <motion.div
@@ -1114,6 +1178,12 @@ export function BattleArena({ onNavigate }: NavProps) {
                     enemyHp: Math.max(0, foe.commander.currentHp),
                   })}
                 </p>
+                {lastReward?.starsEarned && (
+                  <p className="text-lg tracking-widest text-[#FACC15]" aria-label={`${lastReward.starsEarned}/3`}>
+                    {'★'.repeat(lastReward.starsEarned)}
+                    <span className="text-[#57534E]">{'★'.repeat(3 - lastReward.starsEarned)}</span>
+                  </p>
+                )}
               </div>
 
               {lastReward && (
@@ -1123,7 +1193,31 @@ export function BattleArena({ onNavigate }: NavProps) {
                       {t('battle.campaignFirstClear')}
                     </p>
                   )}
-                  {lastReward.gold === 0 && lastReward.sp === 0 ? (
+                  {lastTowerOutcome ? (
+                    <div className="space-y-1">
+                      <p className="text-sm font-extrabold text-[#FDE68A]">
+                        {t('battle.rewardLine', { gold: lastReward.gold, sp: lastReward.sp })}
+                      </p>
+                      {lastTowerOutcome.checkpointReached && (
+                        <p className="font-bold text-[#4ADE80]">{t('tower.checkpointCleared')}</p>
+                      )}
+                      {lastTowerOutcome.milestoneBoosterCards.length > 0 && (
+                        <p className="text-[#DDD6FE]">
+                          {t('tower.milestoneBooster', {
+                            count: lastTowerOutcome.milestoneBoosterCards.length,
+                          })}
+                        </p>
+                      )}
+                      {lastTowerOutcome.exhaustedCountAdded > 0 && (
+                        <p className="text-[#FCA5A5]">
+                          {t('tower.exhaustedAdded', { count: lastTowerOutcome.exhaustedCountAdded })}
+                        </p>
+                      )}
+                      {lastTowerOutcome.runEndReason === 'insufficient_cards' && (
+                        <p className="font-bold text-[#FCA5A5]">{t('tower.runEndedNoCards')}</p>
+                      )}
+                    </div>
+                  ) : lastReward.gold === 0 && lastReward.sp === 0 ? (
                     <span className="text-[#FCA5A5]">
                       {lastReward.zeroRewardReason === 'training_mode'
                         ? t('battle.zeroRewardTraining')
@@ -1137,6 +1231,13 @@ export function BattleArena({ onNavigate }: NavProps) {
                     <span className="text-sm font-extrabold text-[#FDE68A]">
                       {t('battle.rewardLine', { gold: lastReward.gold, sp: lastReward.sp })}
                     </span>
+                  )}
+                  {lastReward.newlyUnlockedCodexIds && lastReward.newlyUnlockedCodexIds.length > 0 && (
+                    <p className="font-semibold text-[#93C5FD]">
+                      📖 {t('story.codexUnlocked', {
+                        title: codexText(lastReward.newlyUnlockedCodexIds[0]!).title,
+                      })}
+                    </p>
                   )}
                   {lastReward.cardDropId && (
                     <p className="text-[#86EFAC]">
@@ -1197,6 +1298,12 @@ export function BattleArena({ onNavigate }: NavProps) {
                 </div>
               )}
             </div>
+            {isPuzzleMatch && state.winner !== 'player' && store.setup.puzzleConfig && (
+              <div className="mt-2.5 rounded-xl border border-[#38BDF8]/60 bg-[#0C4A6E]/35 p-2.5 text-left text-xs text-[#E0F2FE]">
+                <strong className="text-[#7DD3FC]">🦉 {t('campaign.puzzleHintLabel')}: </strong>
+                {storyText(store.setup.puzzleConfig.hintTextKey)}
+              </div>
+            )}
 
             <div className="mt-3 flex flex-wrap gap-2">
               {store.setup.matchType === 'tutorial_demo' ? (
@@ -1222,7 +1329,19 @@ export function BattleArena({ onNavigate }: NavProps) {
                 )
               ) : (
                 <>
-                  {store.setup.matchType === 'campaign' &&
+                  {activeMission &&
+                    activeMission.story.postDialogue &&
+                    activeMission.story.postDialogue.length > 0 &&
+                    state.winner === 'player' && (
+                      <button
+                        type="button"
+                        className="min-h-[40px] flex-1 rounded-xl border border-[#38BDF8]/70 bg-[#0C4A6E]/60 px-3 text-xs font-extrabold text-[#E0F2FE]"
+                        onClick={() => setPostDialogueMissionId(activeMission.id)}
+                      >
+                        💬 {t('story.viewPostDialogue')}
+                      </button>
+                    )}
+                  {(store.setup.matchType === 'campaign' || isPuzzleMatch) &&
                     store.setup.missionId &&
                     state.winner === 'player' &&
                     (() => {
@@ -1235,27 +1354,24 @@ export function BattleArena({ onNavigate }: NavProps) {
                         <button
                           type="button"
                           className="min-h-[40px] flex-1 rounded-xl bg-[#D97706] px-3 text-xs font-extrabold text-[#1C1917]"
-                          onClick={() =>
-                            store.startMatch(
-                              {
-                                playerDeckId: store.playerDeck.id,
-                                enemyDeckId: nextMission.enemyDeck.id,
-                                difficulty: nextMission.difficulty,
-                                mode: nextMission.mode,
-                                matchType: 'campaign',
-                                missionId: nextMission.id,
-                              },
-                              store.playerDeck,
-                              nextMission.enemyDeck
-                            )
-                          }
+                          onClick={() => {
+                            if (
+                              nextMission.story.preDialogue &&
+                              nextMission.story.preDialogue.length > 0
+                            ) {
+                              setPendingNextMission(nextMission);
+                            } else {
+                              launchCampaignMission(nextMission);
+                            }
+                          }}
                         >
                           {t('battle.nextMission')}
                         </button>
                       );
                     })()}
                   {!(store.setup.matchType === 'pvp' && state.winner === 'player') &&
-                    !isLiveMatch && (
+                    !isLiveMatch &&
+                    !isTowerMatch && (
                       <button
                         type="button"
                         className="min-h-[40px] flex-1 rounded-xl bg-[#D97706] px-3 text-xs font-extrabold text-[#1C1917]"
@@ -1269,7 +1385,7 @@ export function BattleArena({ onNavigate }: NavProps) {
                           )
                         }
                       >
-                        {t('battle.rematch')}
+                        {isPuzzleMatch ? t('campaign.puzzleRetry') : t('battle.rematch')}
                       </button>
                     )}
                   <button
@@ -1283,6 +1399,8 @@ export function BattleArena({ onNavigate }: NavProps) {
                     {t('battle.backToHub')}
                   </button>
                   {(store.setup.matchType === 'campaign' ||
+                    isPuzzleMatch ||
+                    isTowerMatch ||
                     store.setup.matchType === 'pvp' ||
                     isLiveMatch) && (
                     <button
@@ -1291,13 +1409,19 @@ export function BattleArena({ onNavigate }: NavProps) {
                       onClick={() => {
                         store.backToSetup();
                         onNavigate(
-                          store.setup.matchType === 'campaign' ? 'campaign' : 'pvp_arena'
+                          isTowerMatch
+                            ? 'tower'
+                            : store.setup.matchType === 'campaign' || isPuzzleMatch
+                              ? 'campaign'
+                              : 'pvp_arena'
                         );
                       }}
                     >
-                      {store.setup.matchType === 'campaign'
-                        ? t('battle.toCampaign')
-                        : t('battle.toArena')}
+                      {isTowerMatch
+                        ? t('tower.backToTower')
+                        : store.setup.matchType === 'campaign' || isPuzzleMatch
+                          ? t('battle.toCampaign')
+                          : t('battle.toArena')}
                     </button>
                   )}
                 </>
@@ -1305,6 +1429,32 @@ export function BattleArena({ onNavigate }: NavProps) {
             </div>
           </div>
         </div>
+      )}
+      {postDialogueMissionId && activeMission?.story.postDialogue && (
+        <StoryDialogueModal
+          title={missionText(activeMission).name}
+          lines={activeMission.story.postDialogue}
+          finishLabel={t('common.close')}
+          onFinish={() => setPostDialogueMissionId(null)}
+          onSkip={() => setPostDialogueMissionId(null)}
+        />
+      )}
+      {pendingNextMission && pendingNextMission.story.preDialogue && (
+        <StoryDialogueModal
+          title={missionText(pendingNextMission).name}
+          lines={pendingNextMission.story.preDialogue}
+          finishLabel={t('campaign.startMission')}
+          onFinish={() => {
+            const next = pendingNextMission;
+            setPendingNextMission(null);
+            launchCampaignMission(next);
+          }}
+          onSkip={() => {
+            const next = pendingNextMission;
+            setPendingNextMission(null);
+            launchCampaignMission(next);
+          }}
+        />
       )}
       <SkillIntroModal />
       <RotateOverlay />

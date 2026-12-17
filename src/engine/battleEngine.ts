@@ -16,9 +16,11 @@ import type {
   BattleConfig,
   BattleEvent,
   BattlegroundEffect,
+  BattleInitOptions,
   BattleState,
   BattleStatusKind,
   CardDefinition,
+  DeckCardRef,
   DeckDefinition,
   PlayerSide,
   PlayTurnOptions,
@@ -77,7 +79,8 @@ export function initBattle(
   enemyDeck: DeckDefinition,
   seed: number,
   config: BattleConfig,
-  catalogById: Readonly<Record<string, CardDefinition>>
+  catalogById: Readonly<Record<string, CardDefinition>>,
+  options?: BattleInitOptions
 ): { state: BattleState; events: BattleEvent[] } {
   const state = {
     turnNumber: 1,
@@ -91,10 +94,52 @@ export function initBattle(
   } as BattleState;
   state.sides.player = buildSide(state, 'player', playerDeck, catalogById);
   state.sides.enemy = buildSide(state, 'enemy', enemyDeck, catalogById);
+
+  if (options?.startingPlayerCommanderHp !== undefined) {
+    const cmd = state.sides.player.commander;
+    cmd.currentHp = Math.max(1, Math.min(cmd.maxHp, Math.floor(options.startingPlayerCommanderHp)));
+  }
+
+  if (options?.startingEnemyCommanderHp !== undefined) {
+    const cmd = state.sides.enemy.commander;
+    cmd.currentHp = Math.max(1, Math.min(cmd.maxHp, Math.floor(options.startingEnemyCommanderHp)));
+  }
+
+  if (options?.bonusEnemyCommanderHp && options.bonusEnemyCommanderHp > 0) {
+    const bonus = Math.floor(options.bonusEnemyCommanderHp);
+    const cmd = state.sides.enemy.commander;
+    cmd.baseMaxHp += bonus;
+    cmd.maxHp += bonus;
+    cmd.currentHp += bonus;
+  }
+
+  const placeStartingField = (
+    side: PlayerSide,
+    refs: readonly DeckCardRef[] | undefined
+  ): void => {
+    if (!refs || refs.length === 0) return;
+    for (const ref of refs) {
+      const def = catalogById[ref.definitionId];
+      if (!def || def.type === 'commander') continue;
+      const inst = createCardInstance(state, side, def, ref.fusionTier, ref.level);
+      inst.statuses.evadeRemaining = skillValue(inst, 'Evade');
+      inst.statuses.absorbRemaining = skillValue(inst, 'Absorb');
+      inst.statuses.reflectRemaining = skillValue(inst, 'Reflect');
+      const targetList = inst.type === 'structure' ? state.sides[side].structures : state.sides[side].assaults;
+      targetList.push(inst);
+    }
+  };
+  placeStartingField('player', options?.startingPlayerField);
+  placeStartingField('enemy', options?.startingEnemyField);
+
   const rt: Runtime = { state, registry: new Map(), catalogById, events: [], seq: 0 };
   emit(rt, { type: 'MATCH_STARTED', mode: config.mode, startingSide: state.activeSide });
   for (const side of ['player', 'enemy'] as const) {
-    shuffleInPlace(state.sides[side].deck, state);
+    const fixedOrder =
+      side === 'player' ? options?.fixedPlayerDeckOrder : options?.fixedEnemyDeckOrder;
+    if (!fixedOrder) {
+      shuffleInPlace(state.sides[side].deck, state);
+    }
     for (let i = 0; i < 3; i++) draw(rt, side);
   }
   return { state, events: rt.events };

@@ -111,6 +111,9 @@ export interface CampSceneProps {
   shopBadge: string;
   shopReady: boolean;
   shopLocked?: boolean | undefined;
+  towerTitle: string;
+  towerBadge: string;
+  towerLocked?: boolean | undefined;
   highlightTarget?: 'shop' | 'forge' | 'campaign' | null | undefined;
   uhuAriaLabel: string;
   onNavigateCampaign: () => void;
@@ -118,6 +121,7 @@ export interface CampSceneProps {
   onNavigateForge: () => void;
   onNavigateTraining: () => void;
   onNavigateShop: () => void;
+  onNavigateTower: () => void;
   onToggleTip: () => void;
 }
 
@@ -138,6 +142,9 @@ export function CampSceneSvg({
   shopBadge,
   shopReady,
   shopLocked = false,
+  towerTitle,
+  towerBadge,
+  towerLocked = false,
   highlightTarget = null,
   uhuAriaLabel,
   onNavigateCampaign,
@@ -145,6 +152,7 @@ export function CampSceneSvg({
   onNavigateForge,
   onNavigateTraining,
   onNavigateShop,
+  onNavigateTower,
   onToggleTip,
 }: CampSceneProps) {
   const keyActivate = (fn: () => void) => (e: React.KeyboardEvent<SVGGElement>) => {
@@ -714,6 +722,42 @@ export function CampSceneSvg({
           title={shopTitle}
           badge={shopLocked ? '🔒' : shopBadge}
           tone={highlightTarget === 'shop' || shopReady ? 'pulse' : 'amber'}
+        />
+      </g>
+
+      {/* ============ LANDMARK 6: TRIAL TOWER (HORIZON RIDGE, X=765, BASE Y=230) ============ */}
+      <g
+        role="button"
+        tabIndex={0}
+        aria-label={`${towerTitle} (${towerLocked ? '🔒' : towerBadge})`}
+        onClick={onNavigateTower}
+        onKeyDown={keyActivate(onNavigateTower)}
+        opacity={towerLocked ? 0.5 : 1}
+        className="camp-landmark cursor-pointer"
+      >
+        <g transform="translate(765, 228)">
+          <ellipse cx="0" cy="2" rx="48" ry="10" fill="#0C0A09" opacity="0.52" />
+          {/* Stone Tower Base & Shaft */}
+          <path d="M-26 0 L-20 -116 L20 -116 L26 0 Z" fill="#475569" stroke="#1E293B" strokeWidth="2" />
+          <path d="M-20 -116 L20 -116 L24 -126 L-24 -126 Z" fill="#64748B" stroke="#1E293B" strokeWidth="1.5" />
+          {/* Crenellations */}
+          <rect x="-24" y="-134" width="9" height="8" fill="#94A3B8" stroke="#1E293B" strokeWidth="1" />
+          <rect x="-5" y="-134" width="10" height="8" fill="#94A3B8" stroke="#1E293B" strokeWidth="1" />
+          <rect x="15" y="-134" width="9" height="8" fill="#94A3B8" stroke="#1E293B" strokeWidth="1" />
+          {/* Spire Roof */}
+          <path d="M-19 -134 L0 -168 L19 -134 Z" fill="#6D28D9" stroke="#C084FC" strokeWidth="1.8" />
+          <circle cx="0" cy="-171" r="6" fill="#E9D5FF" />
+          {/* Glowing Beacon Windows */}
+          <rect x="-5" y="-96" width="10" height="16" rx="5" fill="#C084FC" />
+          <rect x="-5" y="-64" width="10" height="16" rx="5" fill="#FDE047" />
+          <path d="M-10 0 L-10 -24 Q0 -34 10 -24 L10 0 Z" fill="#1E293B" stroke="#F59E0B" strokeWidth="1.5" />
+        </g>
+        <WoodenSign
+          x={765}
+          y={234}
+          title={towerTitle}
+          badge={towerLocked ? '🔒' : towerBadge}
+          tone="amber"
         />
       </g>
     </svg>

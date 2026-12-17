@@ -7,6 +7,8 @@ import { CHAPTER_TEXT_EN, DECK_NAMES_EN, FACTION_TEXT_EN, MISSION_TEXT_EN } from
 import { CARD_NAMES_EN } from './content/cards.en';
 import { SKILL_DESCRIPTIONS_DE, SKILL_DESCRIPTIONS_EN } from './content/skillDescriptions';
 import { SKILL_NAMES_DE, STATUS_NAMES_DE, STATUS_NAMES_EN } from './content/skills.de';
+import { CODEX_TEXT_DE, SPEAKER_NAMES_DE, STORY_TEXT_DE } from './content/story.de';
+import { CODEX_TEXT_EN, SPEAKER_NAMES_EN, STORY_TEXT_EN } from './content/story.en';
 import { de, type TranslationKey } from './locales/de';
 import { en } from './locales/en';
 import type { SupportedLocale } from './types';
@@ -138,4 +140,29 @@ export function formatValidationError(
   if (locale === 'de') return error.detail;
   const key = `validation.${error.code}` as TranslationKey;
   return translate(locale, key);
+}
+
+export function getStoryText(key: string, locale: SupportedLocale): string {
+  if (locale === 'en') {
+    return STORY_TEXT_EN[key] ?? STORY_TEXT_DE[key] ?? key;
+  }
+  return STORY_TEXT_DE[key] ?? STORY_TEXT_EN[key] ?? key;
+}
+
+export function getSpeakerName(speakerId: string, locale: SupportedLocale): string {
+  if (locale === 'en') {
+    return SPEAKER_NAMES_EN[speakerId] ?? SPEAKER_NAMES_DE[speakerId] ?? speakerId;
+  }
+  return SPEAKER_NAMES_DE[speakerId] ?? SPEAKER_NAMES_EN[speakerId] ?? speakerId;
+}
+
+export function getCodexEntryText(
+  codexId: string,
+  locale: SupportedLocale
+): { title: string; text: string } {
+  const entry =
+    locale === 'en'
+      ? (CODEX_TEXT_EN[codexId] ?? CODEX_TEXT_DE[codexId])
+      : (CODEX_TEXT_DE[codexId] ?? CODEX_TEXT_EN[codexId]);
+  return entry ?? { title: codexId, text: '' };
 }

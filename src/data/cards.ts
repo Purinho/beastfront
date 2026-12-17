@@ -5,7 +5,7 @@ import { GENERATED_CARDS } from './cards.generated';
 
 export { resolveCardStats };
 
-/** 65 collectible main cards. */
+/** 83 collectible main cards. */
 export const MAIN_CARDS: readonly MainCardDefinition[] = GENERATED_CARDS.filter(
   (c) => c.tokenOnly !== true
 );

@@ -24,6 +24,9 @@ export const CARD_NAMES_EN: Readonly<Record<string, string>> = {
   ib_11: 'Ancient Bear Citadel',
   ib_12: 'Rune Bastion',
   ib_13: 'Titan Bear',
+  ib_14: 'Ore Mole',
+  ib_15: 'Granite Ram',
+  ib_16: 'Forge Colossus',
 
   // Stormwing (13)
   sw_01: 'Fleetfox Scout',
@@ -39,6 +42,9 @@ export const CARD_NAMES_EN: Readonly<Record<string, string>> = {
   sw_11: 'Thunderstorm Eagle',
   sw_12: 'Mortarwing',
   sw_13: 'Stormrock Eagle',
+  sw_14: 'Ridge Swift',
+  sw_15: 'Cloud Buzzard',
+  sw_16: 'Aether Harpy',
 
   // Venomfang (13)
   vf_01: 'Venomfang Viper',
@@ -54,6 +60,9 @@ export const CARD_NAMES_EN: Readonly<Record<string, string>> = {
   vf_11: 'Bloodfang Alpha',
   vf_12: 'Cursefang Hyena',
   vf_13: 'Venom Basilisk',
+  vf_14: 'Mire Toad',
+  vf_15: 'Bog Crocodile',
+  vf_16: 'Shadow Jackal',
 
   // Hollowhive (10)
   hh_01: 'Swarm Crow',
@@ -66,6 +75,9 @@ export const CARD_NAMES_EN: Readonly<Record<string, string>> = {
   hh_08: 'Tomb Tarantula',
   hh_09: 'Spellban Mantis',
   hh_10: 'Blight Queen',
+  hh_11: 'Glow Moth',
+  hh_12: 'Shadow Hornet',
+  hh_13: 'Crystal Scorpion',
 
   // Suncrest (10)
   sc_01: 'Morningdew Crane',
@@ -78,6 +90,9 @@ export const CARD_NAMES_EN: Readonly<Record<string, string>> = {
   sc_08: 'Elder-Oak Elk',
   sc_09: 'Dusk Owl',
   sc_10: 'Sunelk Patriarch',
+  sc_11: 'Amber Owl',
+  sc_12: 'Sunhorn Stag',
+  sc_13: 'Crown Crane',
 
   // Primordial (6) & Summon Tokens (2)
   pm_01: 'Aether Kirin',
@@ -86,6 +101,9 @@ export const CARD_NAMES_EN: Readonly<Record<string, string>> = {
   pm_04: 'Mist Chimera',
   pm_05: 'Spark Phoenix',
   pm_06: 'Worldspirit Leviathan',
+  pm_07: 'Star Lynx',
+  pm_08: 'Astral Tortoise',
+  pm_09: 'Crater Dragon',
   tok_spark: 'Aether Spark',
   tok_larva: 'Spore Larva',
 };

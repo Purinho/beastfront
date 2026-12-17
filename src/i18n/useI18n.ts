@@ -6,13 +6,16 @@ import {
   getBgeText,
   getCardName,
   getChapterText,
+  getCodexEntryText,
   getDeckDisplayName,
   getFactionArchetype,
   getFactionName,
   getMissionText,
   getSkillDescription,
   getSkillName,
+  getSpeakerName,
   getStatusName,
+  getStoryText,
   translate,
   type SupportedLocale,
   type TranslationKey,
@@ -99,6 +102,16 @@ export function useI18n() {
     [locale]
   );
 
+  const storyText = useCallback((key: string) => getStoryText(key, locale), [locale]);
+  const speakerName = useCallback(
+    (speakerId: string) => getSpeakerName(speakerId, locale),
+    [locale]
+  );
+  const codexText = useCallback(
+    (codexId: string) => getCodexEntryText(codexId, locale),
+    [locale]
+  );
+
   return {
     locale,
     setLocale,
@@ -113,5 +126,8 @@ export function useI18n() {
     skillDescription,
     bgeText,
     statusName,
+    storyText,
+    speakerName,
+    codexText,
   };
 }

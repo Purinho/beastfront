@@ -10,6 +10,7 @@ import { CampaignPage } from '@/pages/CampaignPage';
 import { DeckBuilderPage } from '@/pages/DeckBuilderPage';
 import { HubPage, type AppView } from '@/pages/HubPage';
 import { ShopPage } from '@/pages/ShopPage';
+import { TowerPage } from '@/pages/TowerPage';
 import { WelcomePage } from '@/pages/WelcomePage';
 import { useBattleStore } from '@/store/useBattleStore';
 import { usePlayerStore } from '@/store/usePlayerStore';
@@ -51,6 +52,7 @@ export function App() {
       nextView === 'arena' ||
       (nextView === 'hub' && unlocks.hub) ||
       (nextView === 'campaign' && unlocks.campaign) ||
+      (nextView === 'tower' && unlocks.tower) ||
       (nextView === 'deckbuilder' && unlocks.deckbuilder) ||
       (nextView === 'quick_battle' && unlocks.quickBattle) ||
       (nextView === 'shop' && unlocks.shop) ||
@@ -67,6 +69,8 @@ export function App() {
     switch (target) {
       case 'pvp_arena':
         return t('progression.lockedPvpArena');
+      case 'tower':
+        return t('progression.lockedTower');
       case 'shop':
         return t('progression.lockedShop');
       case 'deckbuilder':
@@ -149,6 +153,7 @@ export function App() {
         >
           {view === 'hub' && <HubPage onNavigate={navigate} />}
           {view === 'campaign' && <CampaignPage onNavigate={navigate} />}
+          {view === 'tower' && <TowerPage onNavigate={navigate} />}
           {view === 'pvp_arena' && <ArenaPage onNavigate={navigate} />}
           {view === 'quick_battle' && <QuickBattleSetup onNavigate={navigate} />}
           {view === 'deckbuilder' && <DeckBuilderPage onNavigate={navigate} />}

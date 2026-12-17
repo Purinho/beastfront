@@ -261,7 +261,27 @@ Format pro Level: `ATK/HP [Skills]` (bei Structures `0/HP [Skills]`). `Delay` is
   | --- | --- | --- | --- | --- | --- | --- |
   | Single | `4/8 [Poison 1, Feast 1, Counter 1]` | `4/8 [Poison 1, Feast 1, Counter 2]` | `4/9 [Poison 1, Feast 1, Counter 2]` | `4/10 [Poison 1, Feast 1, Counter 2]` | `4/10 [Poison 1, Feast 2, Counter 2]` | `4/11 [Poison 1, Feast 2, Counter 2]` |
   | Dual | `4/11 [Poison 1, Feast 2, Counter 2]` | `4/12 [Poison 1, Feast 2, Counter 2]` | `4/12 [Poison 1, Feast 3, Counter 2]` | `4/13 [Poison 1, Feast 3, Counter 2]` | `5/13 [Poison 1, Feast 3, Counter 2]` | `5/14 [Poison 1, Feast 3, Counter 2]` |
-  | Quad | `5/14 [Poison 1, Feast 3, Counter 2]` | `5/14 [Poison 1, Feast 4, Counter 2]` | `6/14 [Poison 1, Feast 4, Counter 2]` | `6/15 [Poison 1, Feast 4, Counter 2]` | `6/16 [Poison 1, Feast 4, Counter 2]` | `6/16 [Poison 2, Feast 4, Counter 2]` |
+  | Quad | `6/14 [Poison 1, Feast 3, Counter 2]` | `5/14 [Poison 1, Feast 4, Counter 2]` | `6/14 [Poison 1, Feast 4, Counter 2]` | `6/15 [Poison 1, Feast 4, Counter 2]` | `6/16 [Poison 1, Feast 4, Counter 2]` | `6/16 [Poison 2, Feast 4, Counter 2]` |
+
+#### Weltkarten-Erweiterung Welle 1 (+3 Karten: je +1 für Starter-Trio)
+- **`ib_14` — Erz-Maulwurf** (`Assault`, `Common`, `Delay 1`, *Eisenbau*):
+  | Tier | L1 | L2 | L3 |
+  | --- | --- | --- | --- |
+  | Single | `3/6 [Strike 1, Armor 1]` | `3/7 [Strike 1, Armor 1]` | `4/7 [Strike 1, Armor 1]` |
+  | Dual | `4/7 [Strike 2, Armor 1]` | `4/8 [Strike 2, Armor 1]` | `4/9 [Strike 2, Armor 1]` |
+  | Quad | `5/9 [Strike 2, Armor 1]` | `5/9 [Strike 2, Armor 2]` | `5/10 [Strike 2, Armor 2]` |
+- **`sw_14` — Grat-Mauersegler** (`Assault`, `Common`, `Delay 0`, *Sturmschwinge*):
+  | Tier | L1 | L2 | L3 |
+  | --- | --- | --- | --- |
+  | Single | `3/6 [Inspire 1]` | `3/7 [Inspire 1]` | `4/7 [Inspire 1]` |
+  | Dual | `4/8 [Inspire 1]` | `4/8 [Inspire 2]` | `5/8 [Inspire 2]` |
+  | Quad | `5/9 [Inspire 2]` | `5/10 [Inspire 3]` | `6/10 [Inspire 3]` |
+- **`vf_14` — Moor-Kröte** (`Assault`, `Common`, `Delay 1`, *Giftzahn-Klan*):
+  | Tier | L1 | L2 | L3 |
+  | --- | --- | --- | --- |
+  | Single | `3/7 [Heal 1, Poison 1]` | `3/8 [Heal 1, Poison 1]` | `4/8 [Heal 1, Poison 1]` |
+  | Dual | `4/9 [Heal 2, Poison 1]` | `4/9 [Heal 2, Poison 2]` | `4/10 [Heal 2, Poison 2]` |
+  | Quad | `5/10 [Heal 2, Poison 2]` | `5/11 [Heal 2, Poison 2]` | `5/11 [Heal 3, Poison 2]` |
 
 ---
 
@@ -423,6 +443,50 @@ Format pro Level: `ATK/HP [Skills]` (bei Structures `0/HP [Skills]`). `Delay` is
   | Dual | `5/10 [Berserk 1, Feast 3, Enfeeble 1]` | `6/10 [Berserk 1, Feast 3, Enfeeble 1]` | `6/11 [Berserk 1, Feast 3, Enfeeble 1]` | `6/11 [Berserk 1, Feast 4, Enfeeble 1]` | `6/12 [Berserk 1, Feast 4, Enfeeble 1]` | `6/12 [Berserk 1, Feast 4, Enfeeble 2]` |
   | Quad | `6/12 [Berserk 1, Feast 4, Enfeeble 2]` | `6/13 [Berserk 1, Feast 4, Enfeeble 2]` | `6/14 [Berserk 1, Feast 4, Enfeeble 2]` | `6/14 [Berserk 2, Feast 4, Enfeeble 2]` | `6/15 [Berserk 2, Feast 4, Enfeeble 2]` | `6/16 [Berserk 2, Feast 4, Enfeeble 2]` |
 
+#### Weltkarten-Erweiterung Welle 2 (+7 Karten: +1 je Starter, +2 je Tiefschwarm & Sonnenhain)
+- **`ib_15` — Granit-Widder** (`Assault`, `Rare`, `Delay 2`, *Eisenbau*):
+  | Tier | L1 | L2 | L3 | L4 |
+  | --- | --- | --- | --- | --- |
+  | Single | `4/7 [Fortify 1, Counter 1]` | `4/8 [Fortify 1, Counter 1]` | `5/8 [Fortify 1, Counter 1]` | `5/9 [Fortify 1, Counter 1]` |
+  | Dual | `5/9 [Fortify 1, Counter 1]` | `5/10 [Fortify 1, Counter 1]` | `5/10 [Fortify 2, Counter 1]` | `6/11 [Fortify 2, Counter 1]` |
+  | Quad | `6/11 [Fortify 2, Counter 1]` | `6/12 [Fortify 2, Counter 1]` | `6/12 [Fortify 2, Counter 2]` | `7/13 [Fortify 2, Counter 2]` |
+- **`sw_15` — Wolken-Bussard** (`Assault`, `Rare`, `Delay 1`, *Sturmschwinge*):
+  | Tier | L1 | L2 | L3 | L4 |
+  | --- | --- | --- | --- | --- |
+  | Single | `3/6 [Snare C2, Strike 1]` | `3/7 [Snare C2, Strike 1]` | `4/7 [Snare C2, Strike 1]` | `4/8 [Snare C2, Strike 1]` |
+  | Dual | `4/8 [Snare C2, Strike 1]` | `4/9 [Snare C2, Strike 1]` | `5/9 [Snare C2, Strike 1]` | `5/9 [Snare C2, Strike 2]` |
+  | Quad | `5/9 [Snare C2, Strike 2]` | `6/9 [Snare C2, Strike 2]` | `6/10 [Snare C2, Strike 2]` | `6/11 [Snare C2, Strike 3]` |
+- **`vf_15` — Moderkrokodil** (`Assault`, `Rare`, `Delay 2`, *Giftzahn-Klan*):
+  | Tier | L1 | L2 | L3 | L4 |
+  | --- | --- | --- | --- | --- |
+  | Single | `4/7 [Acid 1, Feast 2]` | `4/8 [Acid 1, Feast 2]` | `5/8 [Acid 1, Feast 2]` | `5/9 [Acid 1, Feast 2]` |
+  | Dual | `5/9 [Acid 1, Feast 2]` | `5/10 [Acid 1, Feast 2]` | `5/10 [Acid 2, Feast 2]` | `6/10 [Acid 2, Feast 3]` |
+  | Quad | `6/10 [Acid 2, Feast 3]` | `6/11 [Acid 2, Feast 3]` | `6/11 [Acid 3, Feast 3]` | `7/12 [Acid 3, Feast 3]` |
+- **`hh_11` — Glüh-Falter** (`Assault`, `Common`, `Delay 1`, *Tiefschwarm*):
+  | Tier | L1 | L2 | L3 |
+  | --- | --- | --- | --- |
+  | Single | `3/8 [Acid 1]` | `4/8 [Acid 1]` | `4/9 [Acid 1]` |
+  | Dual | `5/9 [Acid 1]` | `5/10 [Acid 1]` | `5/11 [Acid 2]` |
+  | Quad | `6/11 [Acid 2]` | `6/12 [Acid 2]` | `6/12 [Acid 3]` |
+- **`hh_12` — Schatten-Hornisse** (`Assault`, `Rare`, `Delay 1`, *Tiefschwarm*):
+  | Tier | L1 | L2 | L3 | L4 |
+  | --- | --- | --- | --- | --- |
+  | Single | `3/7 [Weaken 1, Evade 1]` | `4/7 [Weaken 1, Evade 1]` | `4/8 [Weaken 1, Evade 1]` | `4/8 [Weaken 2, Evade 1]` |
+  | Dual | `4/8 [Weaken 2, Evade 1]` | `5/8 [Weaken 2, Evade 1]` | `5/9 [Weaken 2, Evade 1]` | `6/9 [Weaken 2, Evade 1]` |
+  | Quad | `6/9 [Weaken 2, Evade 1]` | `6/10 [Weaken 2, Evade 1]` | `6/10 [Weaken 2, Evade 2]` | `7/10 [Weaken 2, Evade 2]` |
+- **`sc_11` — Bernstein-Eule** (`Assault`, `Common`, `Delay 1`, *Sonnenhain*):
+  | Tier | L1 | L2 | L3 |
+  | --- | --- | --- | --- |
+  | Single | `3/8 [Defiance 1]` | `4/8 [Defiance 1]` | `4/9 [Defiance 1]` |
+  | Dual | `5/9 [Defiance 1]` | `5/10 [Defiance 2]` | `5/11 [Defiance 2]` |
+  | Quad | `6/11 [Defiance 2]` | `6/12 [Defiance 3]` | `7/12 [Defiance 3]` |
+- **`sc_12` — Sonnenhorn-Hirsch** (`Assault`, `Rare`, `Delay 2`, *Sonnenhain*):
+  | Tier | L1 | L2 | L3 | L4 |
+  | --- | --- | --- | --- | --- |
+  | Single | `4/7 [Fortify 1, Mend 1]` | `4/8 [Fortify 1, Mend 1]` | `5/8 [Fortify 1, Mend 1]` | `5/9 [Fortify 1, Mend 1]` |
+  | Dual | `5/9 [Fortify 1, Mend 1]` | `5/10 [Fortify 1, Mend 1]` | `5/10 [Fortify 2, Mend 1]` | `6/11 [Fortify 2, Mend 1]` |
+  | Quad | `6/11 [Fortify 2, Mend 1]` | `6/12 [Fortify 2, Mend 1]` | `6/12 [Fortify 2, Mend 2]` | `7/13 [Fortify 2, Mend 2]` |
+
 ---
 
 ### 4.3 Welle 3 — Urgeister & Experten-Karten (16 Karten + 2 Summon-Tokens)
@@ -526,6 +590,56 @@ Format pro Level: `ATK/HP [Skills]` (bei Structures `0/HP [Skills]`). `Delay` is
   | Single | `4/7 [Vengeance 1, Empower Ward 1, Barrier 1]` | `4/7 [Vengeance 1, Empower Ward 1, Barrier 2]` | `4/8 [Vengeance 1, Empower Ward 1, Barrier 2]` | `4/9 [Vengeance 1, Empower Ward 1, Barrier 2]` | `4/10 [Vengeance 1, Empower Ward 1, Barrier 2]` | `4/11 [Vengeance 1, Empower Ward 1, Barrier 2]` |
   | Dual | `4/11 [Vengeance 1, Empower Ward 1, Barrier 2]` | `5/11 [Vengeance 1, Empower Ward 1, Barrier 2]` | `5/12 [Vengeance 1, Empower Ward 1, Barrier 2]` | `5/13 [Vengeance 1, Empower Ward 1, Barrier 2]` | `5/13 [Vengeance 1, Empower Ward 2, Barrier 2]` | `5/14 [Vengeance 1, Empower Ward 2, Barrier 2]` |
   | Quad | `5/14 [Vengeance 1, Empower Ward 2, Barrier 2]` | `5/15 [Vengeance 1, Empower Ward 2, Barrier 2]` | `6/15 [Vengeance 1, Empower Ward 2, Barrier 2]` | `6/16 [Vengeance 1, Empower Ward 2, Barrier 2]` | `6/16 [Vengeance 1, Empower Ward 3, Barrier 2]` | `6/16 [Vengeance 2, Empower Ward 3, Barrier 2]` |
+
+#### Weltkarten-Erweiterung Welle 3 (+8 Karten: je +1 Signatur für Hauptfraktionen, +3 Urgeister)
+- **`ib_16` — Schmiede-Koloss** (`Structure`, `Epic`, `Delay 2`, *Eisenbau*):
+  | Tier | L1 | L2 | L3 | L4 | L5 |
+  | --- | --- | --- | --- | --- | --- |
+  | Single | `0/12 [Empower Ward 1, Barrier 1]` | `0/13 [Empower Ward 1, Barrier 1]` | `0/14 [Empower Ward 1, Barrier 1]` | `0/15 [Empower Ward 1, Barrier 1]` | `0/16 [Empower Ward 1, Barrier 1]` |
+  | Dual | `0/16 [Empower Ward 1, Barrier 1]` | `0/17 [Empower Ward 1, Barrier 1]` | `0/17 [Empower Ward 2, Barrier 1]` | `0/18 [Empower Ward 2, Barrier 1]` | `0/19 [Empower Ward 2, Barrier 1]` |
+  | Quad | `0/19 [Empower Ward 2, Barrier 1]` | `0/19 [Empower Ward 2, Barrier 2]` | `0/20 [Empower Ward 2, Barrier 2]` | `0/21 [Empower Ward 2, Barrier 2]` | `0/22 [Empower Ward 2, Barrier 2]` |
+- **`sw_16` — Äther-Harpyie** (`Assault`, `Epic`, `Delay 1`, *Sturmschwinge*):
+  | Tier | L1 | L2 | L3 | L4 | L5 |
+  | --- | --- | --- | --- | --- | --- |
+  | Single | `4/7 [Unleash 1, Pierce 1]` | `4/8 [Unleash 1, Pierce 1]` | `5/8 [Unleash 1, Pierce 1]` | `5/9 [Unleash 1, Pierce 1]` | `5/9 [Unleash 1, Pierce 2]` |
+  | Dual | `5/9 [Unleash 1, Pierce 2]` | `5/10 [Unleash 1, Pierce 2]` | `6/10 [Unleash 1, Pierce 2]` | `6/11 [Unleash 1, Pierce 2]` | `6/12 [Unleash 1, Pierce 2]` |
+  | Quad | `6/12 [Unleash 1, Pierce 2]` | `6/12 [Unleash 1, Pierce 3]` | `7/12 [Unleash 1, Pierce 3]` | `7/12 [Unleash 2, Pierce 3]` | `7/13 [Unleash 2, Pierce 3]` |
+- **`vf_16` — Schatten-Schakal** (`Assault`, `Epic`, `Delay 1`, *Giftzahn-Klan*):
+  | Tier | L1 | L2 | L3 | L4 | L5 |
+  | --- | --- | --- | --- | --- | --- |
+  | Single | `4/7 [Curse 1, Sap 1]` | `4/8 [Curse 1, Sap 1]` | `5/8 [Curse 1, Sap 1]` | `5/9 [Curse 1, Sap 1]` | `5/10 [Curse 1, Sap 1]` |
+  | Dual | `5/10 [Curse 1, Sap 1]` | `5/10 [Curse 2, Sap 1]` | `5/11 [Curse 2, Sap 1]` | `5/11 [Curse 2, Sap 2]` | `5/12 [Curse 2, Sap 2]` |
+  | Quad | `5/12 [Curse 2, Sap 2]` | `6/12 [Curse 2, Sap 2]` | `6/13 [Curse 2, Sap 2]` | `6/14 [Curse 2, Sap 2]` | `6/14 [Curse 3, Sap 2]` |
+- **`hh_13` — Kristall-Skorpion** (`Assault`, `Epic`, `Delay 2`, *Tiefschwarm*):
+  | Tier | L1 | L2 | L3 | L4 | L5 |
+  | --- | --- | --- | --- | --- | --- |
+  | Single | `4/8 [Wither 1, Reflect 1]` | `4/9 [Wither 1, Reflect 1]` | `5/9 [Wither 1, Reflect 1]` | `5/10 [Wither 1, Reflect 1]` | `5/10 [Wither 2, Reflect 1]` |
+  | Dual | `5/10 [Wither 2, Reflect 1]` | `5/11 [Wither 2, Reflect 1]` | `6/11 [Wither 2, Reflect 1]` | `6/12 [Wither 2, Reflect 1]` | `6/12 [Wither 2, Reflect 2]` |
+  | Quad | `6/12 [Wither 2, Reflect 2]` | `6/13 [Wither 2, Reflect 2]` | `7/13 [Wither 2, Reflect 2]` | `7/14 [Wither 2, Reflect 2]` | `7/14 [Wither 3, Reflect 2]` |
+- **`sc_13` — Kronen-Kranich** (`Assault`, `Epic`, `Delay 1`, *Sonnenhain*):
+  | Tier | L1 | L2 | L3 | L4 | L5 |
+  | --- | --- | --- | --- | --- | --- |
+  | Single | `4/7 [Harmony 1, Empower Heal 1]` | `4/8 [Harmony 1, Empower Heal 1]` | `5/8 [Harmony 1, Empower Heal 1]` | `5/9 [Harmony 1, Empower Heal 1]` | `5/10 [Harmony 1, Empower Heal 1]` |
+  | Dual | `5/10 [Harmony 1, Empower Heal 1]` | `5/10 [Harmony 2, Empower Heal 1]` | `5/11 [Harmony 2, Empower Heal 1]` | `5/11 [Harmony 2, Empower Heal 2]` | `5/12 [Harmony 2, Empower Heal 2]` |
+  | Quad | `5/12 [Harmony 2, Empower Heal 2]` | `6/12 [Harmony 2, Empower Heal 2]` | `6/13 [Harmony 2, Empower Heal 2]` | `6/14 [Harmony 2, Empower Heal 2]` | `6/14 [Harmony 3, Empower Heal 2]` |
+- **`pm_07` — Sternen-Luchs** (`Assault`, `Rare`, `Delay 1`, *Urgeister*):
+  | Tier | L1 | L2 | L3 | L4 |
+  | --- | --- | --- | --- | --- |
+  | Single | `3/7 [Silence 1, Barrage 1]` | `4/7 [Silence 1, Barrage 1]` | `4/8 [Silence 1, Barrage 1]` | `4/9 [Silence 1, Barrage 1]` |
+  | Dual | `4/9 [Silence 1, Barrage 1]` | `5/9 [Silence 1, Barrage 1]` | `5/10 [Silence 1, Barrage 1]` | `5/10 [Silence 1, Barrage 2]` |
+  | Quad | `5/10 [Silence 1, Barrage 2]` | `5/10 [Silence 2, Barrage 2]` | `6/11 [Silence 2, Barrage 2]` | `6/12 [Silence 2, Barrage 2]` |
+- **`pm_08` — Astral-Schildkröte** (`Structure`, `Epic`, `Delay 1`, *Urgeister*):
+  | Tier | L1 | L2 | L3 | L4 | L5 |
+  | --- | --- | --- | --- | --- | --- |
+  | Single | `0/10 [Wall, Absorb 2, Barrier 1]` | `0/11 [Wall, Absorb 2, Barrier 1]` | `0/12 [Wall, Absorb 2, Barrier 1]` | `0/13 [Wall, Absorb 2, Barrier 1]` | `0/14 [Wall, Absorb 2, Barrier 1]` |
+  | Dual | `0/14 [Wall, Absorb 2, Barrier 1]` | `0/15 [Wall, Absorb 2, Barrier 1]` | `0/15 [Wall, Absorb 3, Barrier 1]` | `0/16 [Wall, Absorb 3, Barrier 1]` | `0/17 [Wall, Absorb 3, Barrier 1]` |
+  | Quad | `0/17 [Wall, Absorb 3, Barrier 1]` | `0/17 [Wall, Absorb 3, Barrier 2]` | `0/18 [Wall, Absorb 3, Barrier 2]` | `0/19 [Wall, Absorb 3, Barrier 2]` | `0/20 [Wall, Absorb 3, Barrier 2]` |
+- **`pm_09` — Krater-Drache** (`Assault`, `Legendary`, `Delay 2`, *Urgeister*):
+  | Tier | L1 | L2 | L3 | L4 | L5 | L6 |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Single | `4/9 [Unleash 1, Vengeance 1, Barrage 1]` | `4/10 [Unleash 1, Vengeance 1, Barrage 1]` | `4/11 [Unleash 1, Vengeance 1, Barrage 1]` | `5/11 [Unleash 1, Vengeance 1, Barrage 1]` | `5/12 [Unleash 1, Vengeance 1, Barrage 1]` | `5/13 [Unleash 1, Vengeance 1, Barrage 1]` |
+  | Dual | `5/13 [Unleash 1, Vengeance 1, Barrage 1]` | `5/14 [Unleash 1, Vengeance 1, Barrage 1]` | `5/14 [Unleash 1, Vengeance 1, Barrage 2]` | `6/14 [Unleash 1, Vengeance 1, Barrage 2]` | `6/15 [Unleash 1, Vengeance 1, Barrage 2]` | `6/16 [Unleash 1, Vengeance 1, Barrage 2]` |
+  | Quad | `6/16 [Unleash 1, Vengeance 1, Barrage 2]` | `6/17 [Unleash 1, Vengeance 1, Barrage 2]` | `6/17 [Unleash 2, Vengeance 1, Barrage 2]` | `6/17 [Unleash 2, Vengeance 2, Barrage 2]` | `7/17 [Unleash 2, Vengeance 2, Barrage 2]` | `7/18 [Unleash 2, Vengeance 2, Barrage 2]` |
 
 #### Nicht-sammelbare `Summon`-Tokens (2 Tokens, Welle 3, `tokenOnly: true`)
 `Summon`-Tokens sind nicht sammelbar (`tokenOnly: true`, ausgeschlossen aus Boostern/Crafting/Deckbuilder) und skalieren automatisch mit dem **`fusionTier`** (`Single` / `Dual` / `Quad`) der beschwörenden Karte (`resolveCardStats` liest `token.tiers[caster.fusionTier][0]`; alle Level innerhalb eines Tiers teilen dasselbe Profil). Beschworene Tokens starten mit `summonedThisTurn = true` und gedrucktem `Delay 1` (agieren frühestens im nächsten eigenen Zug nach dem Upkeep-Tick).

@@ -18,6 +18,7 @@ export type AppView =
   | 'hub'
   | 'quick_battle'
   | 'campaign'
+  | 'tower'
   | 'pvp_arena'
   | 'arena'
   | 'deckbuilder'
@@ -151,6 +152,13 @@ export function HubPage({ onNavigate }: Props) {
         }
         shopReady={packAvailable}
         shopLocked={!unlocks.shop}
+        towerTitle={t('hub.signTower')}
+        towerBadge={
+          save.towerProgress.activeRun
+            ? t('tower.floorLabel', { floor: save.towerProgress.activeRun.currentFloor })
+            : t('tower.bestShort', { floor: save.towerProgress.highestFloor })
+        }
+        towerLocked={!unlocks.tower}
         highlightTarget={highlightTarget}
         uhuAriaLabel={t('hub.uhuNextTip')}
         onNavigateCampaign={() => onNavigate('campaign')}
@@ -158,6 +166,7 @@ export function HubPage({ onNavigate }: Props) {
         onNavigateForge={() => onNavigate('deckbuilder')}
         onNavigateTraining={() => onNavigate('quick_battle')}
         onNavigateShop={() => onNavigate('shop')}
+        onNavigateTower={() => onNavigate('tower')}
         onToggleTip={() => {
           if (!tipOpen) setTipOpen(true);
           else setTipIndex((i) => i + 1);
